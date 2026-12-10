@@ -1,12 +1,17 @@
-import { DatabaseSync } from 'node:sqlite';
+import Database from 'libsql';
 import fs from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR } from './config.js';
+import { DATA_DIR, TURSO } from './config.js';
 import { seedCourses } from './seed/courses.js';
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
-export const db = new DatabaseSync(path.join(DATA_DIR, 'mawten.db'));
-db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+// With TURSO_DATABASE_URL set, the file below is a local replica of the Turso database: reads are local and fast,
+// writes go to Turso, so data survives restarts on hosts without a disk (such as Render's free plan).
+const file = path.join(DATA_DIR, TURSO.url ? 'replica.db' : 'mawten.db');
+export const db = TURSO.url ? new Database(file, { syncUrl: TURSO.url, authToken: TURSO.token }) : new Database(file);
+if (TURSO.url) db.sync();
+else db.exec('PRAGMA journal_mode = WAL;');
+db.exec('PRAGMA foreign_keys = ON;');
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (
@@ -199,6 +204,12 @@ CREATE TABLE IF NOT EXISTS reports (
 CREATE INDEX IF NOT EXISTS idx_pv_day ON pageviews(day);
 CREATE INDEX IF NOT EXISTS idx_events_created ON events(created_at);
 CREATE INDEX IF NOT EXISTS idx_msg_conv ON messages(conversation_id);
+-- Profile pictures are kept in the database (not as files) so they survive on hosts without a disk.
+CREATE TABLE IF NOT EXISTS avatars (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  mime TEXT NOT NULL,
+  data BLOB NOT NULL
+);
 `);
 
 // migrations for databases created by earlier versions

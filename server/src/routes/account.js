@@ -150,18 +150,28 @@ r.post('/me/avatar', requireAccount, express.raw({ type: Object.keys(IMAGE_TYPES
   const b = req.body;
   const ok = (ext === 'png' && b[0] === 0x89 && b[1] === 0x50) || (ext === 'jpg' && b[0] === 0xff && b[1] === 0xd8) || (ext === 'webp' && b.toString('ascii', 8, 12) === 'WEBP');
   if (!ok) return res.status(400).json({ error: 'bad_image' });
-  const dir = path.join(UPLOAD_DIR, 'avatars');
-  fs.mkdirSync(dir, { recursive: true });
-  const name = `avatars/${req.user.id}-${randomToken(6)}.${ext}`;
-  fs.writeFileSync(path.join(UPLOAD_DIR, name), b);
-  if (req.user.avatar) fs.rm(path.join(UPLOAD_DIR, req.user.avatar), { force: true }, () => {});
-  db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(name, req.user.id);
+  db.prepare('INSERT INTO avatars (user_id, mime, data) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET mime = excluded.mime, data = excluded.data').run(req.user.id, req.get('content-type'), b);
+  removeOldAvatarFile(req.user.avatar);
+  // users.avatar holds a version token, so the picture's address changes (and caches refresh) on every upload.
+  db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(randomToken(6), req.user.id);
   res.json({ user: publicUser(getUser(req.user.id)) });
+});
+
+/** Avatars uploaded by older versions were files under uploads/avatars/. */
+function removeOldAvatarFile(avatar) {
+  if (avatar && avatar.startsWith('avatars/')) fs.rm(path.join(UPLOAD_DIR, avatar), { force: true }, () => {});
+}
+
+r.get('/avatars/:id', (req, res) => {
+  const row = db.prepare('SELECT mime, data FROM avatars WHERE user_id = ?').get(Number(req.params.id));
+  if (!row) return res.status(404).json({ error: 'not_found' });
+  res.set({ 'Content-Type': row.mime, 'Cache-Control': 'public, max-age=31536000, immutable' }).send(Buffer.from(row.data));
 });
 
 r.delete('/me', requireAccount, (req, res) => {
   if (req.user.password_hash && !verifyPassword(String(req.body.password || ''), req.user.password_hash)) return res.status(401).json({ error: 'bad_credentials' });
-  if (req.user.avatar) fs.rm(path.join(UPLOAD_DIR, req.user.avatar), { force: true }, () => {});
+  removeOldAvatarFile(req.user.avatar);
+  db.prepare('DELETE FROM avatars WHERE user_id = ?').run(req.user.id);
   db.prepare('DELETE FROM users WHERE id = ?').run(req.user.id);
   endSession(req, res);
   res.json({ ok: true });

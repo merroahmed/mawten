@@ -13,6 +13,8 @@ export const IS_PROD = env.NODE_ENV === 'production';
 export const TRUST_PROXY = env.TRUST_PROXY ? Number(env.TRUST_PROXY) : 'loopback';
 export const DATA_DIR = path.resolve(SERVER_DIR, env.DATA_DIR || 'data');
 export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+/** Optional Turso database (free hosted SQLite). Without it, data is kept in DATA_DIR on this machine. */
+export const TURSO = { url: env.TURSO_DATABASE_URL || '', token: env.TURSO_AUTH_TOKEN || '' };
 // On Render, RENDER_EXTERNAL_URL is set automatically to the service's https address.
 export const PUBLIC_URL = (env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 /** Where the site itself is opened (differs from PUBLIC_URL only in development, e.g. the Vite server on 5190). */

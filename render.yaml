@@ -4,22 +4,16 @@ services:
   - type: web
     name: mawten
     runtime: node
-    plan: starter            # stays awake (the free plan sleeps and has no disk, so accounts would be lost)
+    plan: free               # sleeps after 15 min idle; a free uptime monitor pinging /api/health keeps it awake
     region: frankfurt
     buildCommand: npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    disk:
-      name: mawten-data
-      mountPath: /var/data   # the database and uploaded avatars live here and survive deploys
-      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: "24"
       - key: NODE_ENV
         value: production
-      - key: DATA_DIR
-        value: /var/data
       - key: TRUST_PROXY
         value: "1"
       - key: AI_PROVIDER
@@ -30,6 +24,11 @@ services:
         value: https://discord.gg/YEtExx8bh6
       - key: WIDGETBOT_ENABLED
         value: "1"
+      # Turso (free hosted database): without it every restart would wipe accounts on the free plan.
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
       - key: ADMIN_EMAIL
         sync: false
       - key: GEMINI_API_KEY

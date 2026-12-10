@@ -130,7 +130,7 @@ export function publicUser(u) {
     guest: !!u.is_guest,
     hasPassword: !!u.password_hash,
     google: !!u.google_sub,
-    avatar: u.avatar ? `/uploads/${u.avatar}` : null,
+    avatar: !u.avatar ? null : u.avatar.startsWith('avatars/') ? `/uploads/${u.avatar}` : `/api/avatars/${u.id}?v=${u.avatar}`,
     companion: u.companion,
     lang: u.lang,
     sound: !!u.sound,
