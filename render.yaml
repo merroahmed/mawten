@@ -1,0 +1,46 @@
+# Render Blueprint: one web service that serves the site, the API and the game.
+# Secrets marked sync: false are typed into the Render dashboard, never committed.
+services:
+  - type: web
+    name: mawten
+    runtime: node
+    plan: starter            # stays awake (the free plan sleeps and has no disk, so accounts would be lost)
+    region: frankfurt
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk:
+      name: mawten-data
+      mountPath: /var/data   # the database and uploaded avatars live here and survive deploys
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      - key: TRUST_PROXY
+        value: "1"
+      - key: AI_PROVIDER
+        value: gemini
+      - key: DISCORD_SERVER_ID
+        value: "1580694756604772526"
+      - key: DISCORD_INVITE_URL
+        value: https://discord.gg/YEtExx8bh6
+      - key: WIDGETBOT_ENABLED
+        value: "1"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false

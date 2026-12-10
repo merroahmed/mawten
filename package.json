@@ -1,0 +1,10 @@
+{
+  "name": "mawten",
+  "private": true,
+  "description": "MAWTEN website: the server (server/), the site (site/) and the CASE 001 game (game/).",
+  "scripts": {
+    "build": "npm ci --prefix server --omit=dev && npm ci --prefix site && npm run build --prefix site && npm ci --prefix game && npm run build --prefix game",
+    "start": "node server/src/index.js"
+  },
+  "engines": { "node": ">=22.13" }
+}
