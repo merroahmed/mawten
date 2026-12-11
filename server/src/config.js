@@ -9,14 +9,17 @@ const env = process.env;
 
 export const PORT = Number(env.PORT || 5300);
 export const IS_PROD = env.NODE_ENV === 'production';
-/** Proxy hops in front of the app (1 behind a host such as Render), so rate limits see the visitor's real address. */
-export const TRUST_PROXY = env.TRUST_PROXY ? Number(env.TRUST_PROXY) : 'loopback';
-export const DATA_DIR = path.resolve(SERVER_DIR, env.DATA_DIR || 'data');
+/** Running as a Vercel function: many short-lived copies of the server, and only /tmp can be written. */
+export const ON_VERCEL = !!env.VERCEL;
+/** Proxy hops in front of the app (1 behind a host such as Render or Vercel), so rate limits see the visitor's real address. */
+export const TRUST_PROXY = env.TRUST_PROXY ? Number(env.TRUST_PROXY) : ON_VERCEL ? 1 : 'loopback';
+export const DATA_DIR = path.resolve(SERVER_DIR, env.DATA_DIR || (ON_VERCEL ? '/tmp/mawten' : 'data'));
 export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 /** Optional Turso database (free hosted SQLite). Without it, data is kept in DATA_DIR on this machine. */
 export const TURSO = { url: env.TURSO_DATABASE_URL || '', token: env.TURSO_AUTH_TOKEN || '' };
-// On Render, RENDER_EXTERNAL_URL is set automatically to the service's https address.
-export const PUBLIC_URL = (env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
+// Set automatically by the host: on Render the service's https address, on Vercel the production domain.
+const vercelUrl = env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '';
+export const PUBLIC_URL = (env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || vercelUrl || `http://localhost:${PORT}`).replace(/\/$/, '');
 /** Where the site itself is opened (differs from PUBLIC_URL only in development, e.g. the Vite server on 5190). */
 export const SITE_URL = (env.SITE_URL || PUBLIC_URL).replace(/\/$/, '');
 
@@ -52,6 +55,9 @@ export const DISCORD = {
   // In-site chat through WidgetBot (the WidgetBot bot must be added to the Discord server first).
   widgetbot: env.WIDGETBOT_ENABLED === '1' || !!env.WIDGETBOT_CHANNEL_ID,
 };
+
+/** Vercel sends it with its daily cron call; when set, only that call may run the cleanup. */
+export const CRON_SECRET = env.CRON_SECRET || '';
 
 export const SESSION_DAYS = 30;
 export const GUEST_TTL_MS = 24 * 60 * 60 * 1000;

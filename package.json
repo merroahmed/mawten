@@ -4,7 +4,10 @@
   "description": "MAWTEN website: the server (server/), the site (site/) and the CASE 001 game (game/).",
   "scripts": {
     "build": "npm ci --prefix server --omit=dev && npm ci --prefix site && npm run build --prefix site && npm ci --prefix game && npm run build --prefix game",
-    "start": "node server/src/index.js"
+    "start": "node server/src/index.js",
+    "build:vercel": "npm ci --prefix site && npm run build --prefix site && npm ci --prefix game && npm run build --prefix game && node scripts/vercel-output.mjs"
   },
-  "engines": { "node": ">=22.13" }
+  "engines": {
+    "node": ">=22.13"
+  }
 }

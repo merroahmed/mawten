@@ -11,3 +11,7 @@ server/data/
 /*.mp4
 /*.webp
 .claude/settings.local.json
+
+# Vercel build output and local link
+/public/
+.vercel
