@@ -1,6 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// The case list. Cases open one after another: a case unlocks when
-// the one before it is solved.
+// The case list. Every case is open: the player picks any one.
 //
 // To add a case:
 //   1. Put its pictures in "game background/" (case 002 uses "game background/LEVEL 02/").
@@ -40,7 +39,7 @@ export const CASES: CaseEntry[] = [
     id: 'case-003',
     number: '003',
     title: { en: 'Classified', ar: 'سرّي' },
-    subtitle: { en: 'Solve case 002 to open this file', ar: 'حُلّ القضية 002 لفتح هذا الملف' },
+    subtitle: { en: 'A new file is on its way', ar: 'ملف جديد في الطريق' },
     cover: FORMS.caseFiles,
     difficulty: { en: 'Master Detective', ar: 'محقق بارع' },
     comingSoon: true,

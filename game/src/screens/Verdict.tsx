@@ -101,11 +101,10 @@ export default function Verdict({ c }: { c: CaseData }) {
               </li>
             ))}
           </ul>
-          {last.correct && next && (
-            <p className="unlock">
-              <Icon name="lock" size={18} /> {L('New file unsealed', 'تم فتح ملف جديد')}: {L('Case', 'القضية')} {next.number}
-              {next.comingSoon ? ` — ${L('coming soon', 'قريبًا')}` : ''}
-            </p>
+          {last.correct && next && !next.comingSoon && (
+            <button className="btn link unlock" onClick={() => go({ name: 'story', caseId: next.id })}>
+              {L('Next case', 'القضية التالية')}: {L('Case', 'القضية')} {next.number} — {t(next.title)} <Icon name="next" size={16} />
+            </button>
           )}
         </section>
 

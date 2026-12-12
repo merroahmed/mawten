@@ -58,7 +58,7 @@ function persist(d: SaveData) {
   }
 }
 
-// ── Unlocking ────────────────────────────────────────────────
+// ── Case status ────────────────────────────────────────────────
 
 export type CaseStatus = 'open' | 'progress' | 'solved' | 'locked' | 'soon';
 
@@ -68,9 +68,7 @@ export function caseStatus(d: SaveData, id: string): CaseStatus {
   if (!entry) return 'locked';
   const p = d.cases[id];
   if (p?.solved) return 'solved';
-  const prev = CASES[i - 1];
-  const unlocked = i === 0 || !!d.cases[prev.id]?.solved;
-  if (!unlocked) return 'locked';
+  // Every case is open: the player starts whichever one they like.
   if (entry.comingSoon || !entry.load) return 'soon';
   if (p && (p.storySeen || p.opened.length || p.attempts)) return 'progress';
   return 'open';
