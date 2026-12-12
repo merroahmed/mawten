@@ -12,6 +12,5 @@ server/data/
 /*.webp
 .claude/settings.local.json
 
-# Vercel build output and local link
-/public/
-.vercel
+# GitHub Pages build output
+/pages/

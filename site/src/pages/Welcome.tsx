@@ -4,12 +4,13 @@ import { useApp } from '../lib/app';
 import { CHARACTERS, CHARACTER_ORDER } from '../lib/characters';
 import type { CharacterId } from '../lib/api';
 import { sfx } from '../lib/sound';
+import { asset } from '../lib/asset';
 import LangSwitch from '../components/LangSwitch';
 import Logo from '../components/Logo';
 
-// Scrub-friendly copies of the uploaded /فيديو.mp4 (keyframe every 4 frames, index at the start). The original file is untouched.
-const VIDEO_URL = () => (window.innerWidth < 900 || (navigator as any).connection?.saveData ? '/media/intro-720.mp4' : '/media/intro.mp4');
-const POSTER = '/media/intro-poster.jpg';
+// Scrub-friendly copies of the intro video (keyframe every 4 frames, index at the start).
+const VIDEO_URL = () => (window.innerWidth < 900 || (navigator as any).connection?.saveData ? asset('/media/intro-720.mp4') : asset('/media/intro.mp4'));
+const POSTER = asset('/media/intro-poster.jpg');
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 /** Scroll progress (0..1) of an element taller than the viewport. */
@@ -62,7 +63,7 @@ export default function Welcome() {
 
       <ScrollVideo onSkip={() => homeRef.current?.scrollIntoView({ behavior: prefs.motion ? 'smooth' : 'auto' })} />
 
-      <section className="w-home" ref={homeRef} style={{ backgroundImage: 'url(/backgrounds/world.png)' }}>
+      <section className="w-home" ref={homeRef} style={{ backgroundImage: `url(${asset('/backgrounds/world.png')})` }}>
         <div className="w-home-inner">
           <div className="w-hero glass">
             <Logo big />
@@ -277,7 +278,7 @@ function ChooseCompanion() {
     nav(user?.tourDone || prefs.tourDone ? '/app' : '/app?tour=1');
   };
   return (
-    <section className="w-choose" style={{ backgroundImage: 'url(/backgrounds/choose.png)' }}>
+    <section className="w-choose" style={{ backgroundImage: `url(${asset('/backgrounds/choose.png')})` }}>
       <div className="w-choose-shade" />
       <div className="w-choose-inner">
         <h2>{L('Each of us helps you in a different way…', 'كل واحد فينا عنده طريقة مختلفة يساعدك بيها...')}</h2>

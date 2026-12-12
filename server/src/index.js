@@ -1,5 +1,5 @@
-// Starts MAWTEN as one long-running server (locally, or on a host such as Render).
-// On Vercel the same app runs as a function instead: see api/index.mjs at the project root.
+// Starts MAWTEN as a server (locally, or on a host that runs Node).
+// The GitHub Pages version runs the same routes inside the browser instead: see site/src/static/server.ts.
 import app from './app.js';
 import { cleanup } from './auth.js';
 import { mailEnabled } from './events.js';

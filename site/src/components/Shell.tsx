@@ -13,6 +13,7 @@ export const NAV = [
   { to: '/app', end: true, icon: '🏠', en: 'Home', ar: 'الرئيسية', key: 'home' },
   { to: '/app/games', icon: '🎮', en: 'Games', ar: 'الألعاب', key: 'games' },
   { to: '/app/learn', icon: '📚', en: 'Learning', ar: 'التعلم', key: 'learn' },
+  { to: '/app/explore', icon: '🧭', en: 'Explore Fields', ar: 'استكشف المجالات', key: 'explore' },
   { to: '/app/community', icon: '💬', en: 'Community', ar: 'المجتمع', key: 'community' },
   { to: '/app/plan', icon: '🌳', en: 'Study plan', ar: 'الخطة الدراسية', key: 'plan' },
   { to: '/app/todo', icon: '✅', en: 'To-Do', ar: 'المهام', key: 'todo' },

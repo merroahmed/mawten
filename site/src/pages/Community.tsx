@@ -67,11 +67,19 @@ export default function Community() {
           {!cfg ? <span className="spinner" /> : d?.serverId ? (
             <>
               {d.widgetbot && (
-                <div className="chat-open">
-                  <button className="btn gold" onClick={() => setChatOpen(true)}>💬 {L('Open chat', 'افتح الشات')}</button>
-                  <span className="muted">{L('Write and chat with the community right here, without opening Discord.', 'اكتب واتكلم مع المجتمع من هنا من غير ما تفتح ديسكورد.')}</span>
+                // The group chat, right on the page: everyone sees the same messages and can reply to each other.
+                <div className="chat-inline">
+                  <div className="row-between">
+                    <h2>💬 {L('Community chat', 'شات المجتمع')}</h2>
+                    <button className="btn ghost sm" onClick={() => setChatOpen(true)}>⤢ {L('Full screen', 'ملء الشاشة')}</button>
+                  </div>
+                  <p className="muted small">{L('Write and reply to everyone right here, without opening Discord.', 'اكتب ورد على الكل من هنا، من غير ما تفتح ديسكورد.')}</p>
+                  {!chatOpen && (
+                    <iframe className="chat-inline-frame discord-embed" title={L('Community chat', 'شات المجتمع')} src={`https://e.widgetbot.io/channels/${d.serverId}${d.widgetbotChannel ? `/${d.widgetbotChannel}` : ''}`} allow="clipboard-write; fullscreen" />
+                  )}
                 </div>
               )}
+              <h2 className="discord-head">{L('MAWTEN on Discord', 'موطن على ديسكورد')}</h2>
               <iframe className="discord-widget" title="Discord" src={`https://discord.com/widget?id=${d.serverId}&theme=${theme}`} sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts" />
             </>
           ) : (

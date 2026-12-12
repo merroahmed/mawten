@@ -74,7 +74,7 @@ export default function Home() {
       </div>
 
       <section className="quick">
-        {NAV.slice(1, 7).map((n) => (
+        {NAV.filter((n) => n.key !== 'explore').slice(1, 7).map((n) => (
           <Link key={n.to} to={n.to} className="quick-tile glass">
             <span aria-hidden>{n.icon}</span>
             <b>{L(n.en, n.ar)}</b>

@@ -10,6 +10,8 @@ import Home from './pages/Home';
 import Games from './pages/Games';
 import Learn from './pages/Learn';
 import Course from './pages/Course';
+import Explore from './pages/Explore';
+import ExploreField from './pages/ExploreField';
 import Community from './pages/Community';
 import Plan from './pages/Plan';
 import Todos from './pages/Todos';
@@ -55,6 +57,8 @@ export default function App() {
           <Route path="games" element={<Games />} />
           <Route path="learn" element={<Learn />} />
           <Route path="learn/:slug" element={<Course />} />
+          <Route path="explore" element={<Explore />} />
+          <Route path="explore/:id" element={<ExploreField />} />
           <Route path="community" element={<Community />} />
           <Route path="plan" element={<Plan />} />
           <Route path="todo" element={<Todos />} />

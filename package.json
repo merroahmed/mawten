@@ -5,7 +5,7 @@
   "scripts": {
     "build": "npm ci --prefix server --omit=dev && npm ci --prefix site && npm run build --prefix site && npm ci --prefix game && npm run build --prefix game",
     "start": "node server/src/index.js",
-    "build:vercel": "npm ci --prefix site && npm run build --prefix site && npm ci --prefix game && npm run build --prefix game && node scripts/vercel-output.mjs"
+    "build:pages": "node scripts/build-pages.mjs"
   },
   "engines": {
     "node": ">=22.13"

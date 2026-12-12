@@ -5,10 +5,13 @@ import { api, ApiError, type User } from '../lib/api';
 import Logo from '../components/Logo';
 import LangSwitch from '../components/LangSwitch';
 import { sfx } from '../lib/sound';
+import { asset } from '../lib/asset';
 
 /** Sign in with Google — handled entirely by the server (OAuth code flow). */
 function GoogleButton() {
   const { L } = useApp();
+  // The static (GitHub Pages) version has no server to talk to Google.
+  if (import.meta.env.VITE_STATIC === '1') return null;
   return (
     <>
       <a className="btn google" href="/api/auth/google">
@@ -29,7 +32,7 @@ function googleError(code: string | null, L: (en: string, ar: string) => string)
 
 function AuthFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="auth" style={{ backgroundImage: 'url(/backgrounds/login.jpg)' }}>
+    <div className="auth" style={{ backgroundImage: `url(${asset('/backgrounds/login.jpg')})` }}>
       <div className="auth-shade" />
       <div className="auth-top"><Logo /><LangSwitch /></div>
       <main className="auth-card glass">
@@ -87,7 +90,7 @@ export function LoginPage() {
         <button className="btn gold" disabled={busy}>{busy ? '…' : L('Log in', 'دخول')}</button>
       </form>
       <div className="auth-links">
-        <Link to="/forgot">{L('Forgot your password?', 'نسيت كلمة المرور؟')}</Link>
+        {import.meta.env.VITE_STATIC !== '1' && <Link to="/forgot">{L('Forgot your password?', 'نسيت كلمة المرور؟')}</Link>}
         <Link to="/register">{L('New here? Create an account', 'جديد؟ اعمل حساب')}</Link>
         <Link to={prefs.companion ? '/app' : '/welcome'}>{L('Continue as a guest', 'كمّل كضيف')}</Link>
       </div>

@@ -1,14 +1,14 @@
 # mawten
-## Deploy on Vercel (free Hobby plan)
+## Publish on GitHub Pages
 
-`vercel.json` serves the site and the game as static files from `public/` and runs the Express API
-(`server/src/app.js`) as one function, `api/index.mjs`.
+The site and the CASE 001 game run on GitHub Pages without a server: the server's own code (`server/src`) is
+bundled into the page and runs in the visitor's browser, on an SQLite database kept in that browser
+(see `site/src/static/`). So each visitor's account and progress stay on their own device, and the AI companions
+answer with a short note instead of chatting (an AI key in a public page could be copied by anyone).
 
-1. On vercel.com, **Add New → Project**, import this GitHub repository, keep the settings `vercel.json` gives, and deploy.
-2. In **Settings → Environment Variables** add:
-   - `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`: required, or every account is lost when the function restarts.
-     Create the database in the region closest to Vercel's (US East by default) so pages stay quick.
-   - `GEMINI_API_KEY`: for the AI companions.
-   - `ADMIN_EMAIL`, `CRON_SECRET` (any long random text), and optionally `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
-     `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `DISCORD_SERVER_ID`, `DISCORD_INVITE_URL`, `WIDGETBOT_ENABLED=1`.
-3. Redeploy so the variables take effect. A daily cron (`/api/cron/cleanup`) removes expired sessions and old guests.
+1. Once, on GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. Every push to `main` then builds and publishes the site (`.github/workflows/pages.yml`) at
+   `https://<user>.github.io/<repository>/`.
+
+To check a build locally: `npm run build:pages`, then `node scripts/preview-pages.mjs` and open
+http://localhost:5400/mawten/.

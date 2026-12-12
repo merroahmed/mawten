@@ -1,7 +1,7 @@
 import Database from 'libsql';
 import fs from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, TURSO, ON_VERCEL } from './config.js';
+import { DATA_DIR, TURSO } from './config.js';
 import { seedCourses } from './seed/courses.js';
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -10,8 +10,7 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 const file = path.join(DATA_DIR, TURSO.url ? 'replica.db' : 'mawten.db');
 export const db = TURSO.url ? new Database(file, { syncUrl: TURSO.url, authToken: TURSO.token }) : new Database(file);
 if (TURSO.url) db.sync();
-else if (ON_VERCEL) console.warn('[db] TURSO_DATABASE_URL is not set: on Vercel all data is lost whenever the function restarts.');
-if (!TURSO.url) db.exec('PRAGMA journal_mode = WAL;');
+else db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
 
 db.exec(`
@@ -234,19 +233,3 @@ export function tx(fn) {
 }
 
 export const now = () => Date.now();
-
-/**
- * On Vercel several copies of the server run at once, each with its own replica, so one copy can miss what another
- * just wrote (a sign-in, a new task). There, pull Turso's latest changes before each API request.
- * A single long-running server (local, Render) writes through its own replica and never needs this.
- */
-export function freshen(_req, _res, next) {
-  if (TURSO.url && ON_VERCEL) {
-    try {
-      db.sync();
-    } catch (e) {
-      console.error('[db] sync failed:', e.message);
-    }
-  }
-  next();
-}
