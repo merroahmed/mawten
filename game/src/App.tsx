@@ -1,39 +1,65 @@
-import { useEffect, useRef, useState } from 'react';
-import { useGame } from './engine/store';
-import { sfx } from './engine/sound';
-import Intro from './components/Intro';
-import Room from './components/Room';
-import CaseClosed from './components/CaseClosed';
+import { useEffect, useState } from 'react';
+import { go, useRoute } from './engine/router';
+import { caseStatus, useStore } from './engine/store';
+import { CASES } from './cases';
+import type { CaseData } from './engine/types';
+import Home from './screens/Home';
+import Story from './screens/Story';
+import Investigation from './screens/Investigation';
+import Verdict from './screens/Verdict';
+
+const loaded = new Map<string, CaseData>();
+
+/** Loads a case's data on demand (each case is its own chunk). */
+function useCase(id: string | null) {
+  const [data, setData] = useState<CaseData | null>(id ? loaded.get(id) ?? null : null);
+  useEffect(() => {
+    if (!id) {
+      setData(null);
+      return;
+    }
+    const hit = loaded.get(id);
+    if (hit) {
+      setData(hit);
+      return;
+    }
+    const entry = CASES.find((c) => c.id === id);
+    if (!entry?.load) {
+      setData(null);
+      return;
+    }
+    let live = true;
+    entry.load().then((d) => {
+      loaded.set(id, d);
+      if (live) setData(d);
+    });
+    return () => {
+      live = false;
+    };
+  }, [id]);
+  return data;
+}
 
 export default function App() {
-  const { s, set, stage, toast, L } = useGame();
-  const [showClosed, setShowClosed] = useState(false);
-  const prevStage = useRef(stage);
+  const route = useRoute();
+  const { data } = useStore();
+  const caseId = route.name === 'home' ? null : route.caseId;
+  const c = useCase(caseId);
 
-  // Stage transitions → feedback
+  // A locked or unknown case sends the player back to the case list.
   useEffect(() => {
-    if (stage > prevStage.current) {
-      if (stage === 3) {
-        sfx.unlock();
-        toast(L('New evidence released: 08 · Storage Inspection Report', 'تم الإفراج عن دليل جديد: 08 · تقرير فحص المخزن'), 'gold');
-      } else if (stage === 4) {
-        sfx.unlock();
-        toast(L('Final Investigation Report is now open', 'تقرير التحقيق النهائي متاح الآن'), 'gold');
-      } else if (stage < 5) {
-        toast(L('Investigation stage complete', 'اكتملت مرحلة من التحقيق'), 'teal');
-      }
-    }
-    prevStage.current = stage;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, toast]);
+    if (!caseId) return;
+    const st = caseStatus(data, caseId);
+    if (st === 'locked' || st === 'soon') go({ name: 'home' }, true);
+  }, [caseId, data]);
 
-  if (!s.introSeen) {
-    return <Intro onBegin={() => set((p) => ({ ...p, introSeen: true }))} />;
-  }
-  return (
-    <>
-      <Room onShowResult={() => setShowClosed(true)} />
-      {showClosed && s.result && <CaseClosed onClose={() => setShowClosed(false)} />}
-    </>
-  );
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [route.name]);
+
+  if (route.name === 'home') return <Home />;
+  if (!c) return <div className="loading-screen"><span className="loader" /></div>;
+  if (route.name === 'story') return <Story c={c} />;
+  if (route.name === 'verdict') return <Verdict c={c} />;
+  return <Investigation c={c} tab={route.tab} />;
 }

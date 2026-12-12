@@ -1,63 +1,37 @@
-# MAWTEN — Detective Game (Case 001: The Missing Prototype)
+# MAWTEN — Detective Files
 
-A self-contained interactive investigation game. It lives entirely in this
-`game/` folder and does not touch the rest of MAWTEN.
+An interactive detective game (React + Vite). Case 001: **The Party Murder / قتيل الحفل**.
+Served by the site at `/play/case-001/` (the site passes `?lang=ar|en`).
 
 ## Run
-
 ```
-cd game
 npm install
 npm run dev      # http://localhost:5180
-npm run build    # static build in game/dist
+npm run build    # static build in dist/
 ```
 
-## Structure
+## Flow
+Home (hero + case cards, locked/open/solved) → story (narrated, subtitles) → transition into the case file →
+investigation: **Case file** (18 documents) · **Info cards** · **Board** (drag, strings, notes, zoom/pan) · **Suspects** →
+accusation → verdict (explanation, score, next case unlocked).
 
+## Where things are
 ```
-src/
-  cases/case001/
-    case.ts        public case data: documents, suspects, evidence, timeline events, stages + hints, companion knowledge, report questions
-    content.ts     verbatim document text (names, times, facts) — English
-    case.ar.ts     Arabic overrides of case.ts (same ids, same facts)
-    content.ar.ts  Arabic document text
-    index.ts       case + content per language
-    solution.ts    answer key — imported ONLY by engine/reportService.ts
-  engine/
-    types.ts         shared types for any case
-    store.tsx        game state, stage/unlock logic, autosave
-    progressRepo.ts  persistence boundary (localStorage today)
-    reportService.ts scoring boundary (local today)
-    sound.ts         synthesized sound effects (Web Audio)
-  components/       intro, room, viewer, docs/*, board, timeline, companion, report, case-closed
-  styles/           base / room / docs / tools CSS, rtl.css (Arabic fonts + right-to-left mirroring)
+game background/        the original pictures, used as they are (never renamed)
+src/assets.ts           shared sheets: الملفات (papers), المستندات (forms), info-card tickets, fingerprints
+src/cases/index.ts      the case list and unlock order — add new cases here
+src/cases/party-murder/ assets.ts · story.ts · documents.ts · people.ts (suspects, info cards, board items) · solution.ts
+src/engine/             store (progress in localStorage), router, narrator, sound, scoring, types
+src/screens/, src/ui/   the screens and shared components
+scripts/narrate.mjs     records the male narrator (Gemini TTS) into public/narration/<case>/<lang>/NN.mp3
 ```
 
-## Languages
+## Narration
+`node scripts/narrate.mjs party-murder` (needs `GEMINI_API_KEY`, read from the environment or `../server/.env`).
+Without the MP3 files the game uses the browser's voice (a male voice when one exists), and otherwise text only.
 
-Arabic (default) and English. Switch with the عربي / EN toggle on the intro screen, in the case header, or in Settings.
-The choice is saved with progress. Arabic sets `dir=rtl` on the page and uses Cairo, Noto Naskh Arabic, Aref Ruqaa and Reem Kufi.
-Scoring understands written explanations in either language; the result screen re-expresses a filed result in the current language.
-To add a string in a component use `L('English', 'عربي')` from `useGame()`.
+## Adding a case
+Copy `src/cases/party-murder/`, edit its files, register it in `src/cases/index.ts` with `load`, record the narration.
+The case before it must be solved to unlock it.
 
-## Backend status (honest)
-
-There is no backend yet. Progress is stored in the browser's localStorage, and the
-report is scored in the browser. The answer key is kept out of the UI, but it is
-still included in the JavaScript bundle. To make it secure:
-
-1. Move `cases/case001/solution.ts` and `evaluate()` to a server endpoint, e.g.
-   `POST /api/cases/:caseId/report`.
-2. Replace `localReportService` with a version that calls that endpoint.
-3. Replace `localProgressRepo` with an authenticated API (`GET/PUT /api/progress/:caseId`).
-
-The UI only talks to these two interfaces, so nothing else needs to change.
-
-## Adding a future case
-
-1. Copy `src/cases/case001/` to `src/cases/case002/` and edit `case.ts`, `content.ts`, `solution.ts`.
-2. Reuse the existing document templates (`incident`, `suspects`, `discovery`, `accessLog`,
-   `cctvMail`, `maintenance`, `timeline`, `inspection`) or add a new template under
-   `components/docs/` and register it in `DocViewer.tsx`.
-3. Register the answer key in `engine/reportService.ts` (`solutions` map) — or on the server.
-4. Pass the new case to `<GameProvider caseDef={...}>` in `main.tsx`.
+Note: the solution ships in the JavaScript bundle; progress and scoring are local to the browser.

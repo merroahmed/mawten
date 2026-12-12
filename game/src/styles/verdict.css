@@ -1,0 +1,61 @@
+.verdict { min-height: 100vh; position: relative; background: radial-gradient(ellipse at 50% 0%, rgba(224,178,90,.12), transparent 55%), #07090f; overflow-x: hidden; }
+.verdict.lose { background: radial-gradient(ellipse at 50% 0%, rgba(158,28,28,.22), transparent 55%), #07090f; }
+.verdict-dust { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.verdict-top { position: relative; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem clamp(1rem, 3vw, 2rem); }
+.verdict-reveal { position: relative; z-index: 2; min-height: calc(100vh - 80px); display: grid; place-content: center; justify-items: center; text-align: center; gap: 1rem; padding: 1rem; }
+.verdict-kicker { font-family: var(--f-title); letter-spacing: .5em; text-transform: uppercase; color: var(--gold); margin: 0; animation: fadeIn 1.2s; }
+html[lang='ar'] .verdict-kicker { letter-spacing: .1em; font-size: 1.4rem; }
+.verdict-photo { position: relative; width: min(280px, 60vw); aspect-ratio: 3/4; overflow: hidden; border: 6px solid #f2ead7; box-shadow: 0 0 0 1px #000, 0 30px 80px #000; opacity: 0; transform: scale(.9); transition: opacity 1.2s, transform 1.6s cubic-bezier(.2,.8,.2,1), filter 1s; filter: grayscale(1) brightness(.6); }
+.ph1 .verdict-photo, .ph2 .verdict-photo, .ph3 .verdict-photo { opacity: 1; transform: none; filter: grayscale(.6) brightness(.85); }
+.win.ph2 .verdict-photo, .win.ph3 .verdict-photo { filter: none; }
+.verdict-photo::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, transparent 40%, rgba(0,0,0,.6)); }
+.verdict-stamp { position: absolute; z-index: 2; top: 42%; left: 50%; translate: -50% 0; font-size: 2.2rem; border-width: 5px; background: rgba(242,234,215,.85); color: #b3261e; border-color: #b3261e; mix-blend-mode: normal; opacity: 0; transform: rotate(-14deg) scale(3); transition: opacity .15s, transform .4s cubic-bezier(.3,1.6,.5,1); }
+.verdict-stamp.ok { color: #8a1d15; }
+.lose .verdict-stamp { color: #1f4f8a; border-color: #1f4f8a; }
+.ph2 .verdict-stamp, .ph3 .verdict-stamp { opacity: 1; transform: rotate(-14deg) scale(1); }
+.verdict-title, .verdict-line { opacity: 0; transform: translateY(20px); transition: opacity 1s, transform 1s; }
+.ph2 .verdict-title, .ph3 .verdict-title { opacity: 1; transform: none; }
+.ph3 .verdict-line { opacity: 1; transform: none; transition-delay: .3s; }
+.verdict-title { font-family: var(--f-title); font-size: clamp(2rem, 5vw, 3.6rem); color: var(--gold-2); margin: .5rem 0 0; text-shadow: 0 0 30px rgba(224,178,90,.4); }
+.lose .verdict-title { color: #ff8a7a; text-shadow: 0 0 30px rgba(158,28,28,.6); }
+.verdict-line { font-family: var(--f-serif); font-size: 1.25rem; max-width: 640px; color: #e5dccb; margin: 0; }
+.verdict-body { position: relative; z-index: 2; max-width: 960px; margin: 0 auto; padding: 0 1rem 4rem; display: grid; gap: 1.4rem; opacity: 0; transition: opacity 1.2s; }
+.ph3 .verdict-body { opacity: 1; }
+.v-card { background: linear-gradient(180deg, rgba(27,38,64,.75), rgba(14,20,34,.9)); border: 1px solid rgba(224,178,90,.2); border-radius: 4px; padding: 1.5rem 1.6rem; line-height: 1.75; }
+.v-card h2 { font-family: var(--f-title); color: var(--gold-2); font-size: 1.35rem; margin: 0 0 1rem; }
+.killer-reveal { display: flex; gap: 1.4rem; align-items: center; border-color: #8f2a20; }
+.killer-reveal h2 { font-size: 2rem; margin: 0; color: #ff8a7a; }
+.kr-photo { width: 120px; height: 150px; flex: none; overflow: hidden; border: 4px solid #f2ead7; transform: rotate(-3deg); }
+.score-card { display: grid; grid-template-columns: auto 1fr; gap: .6rem 1.6rem; align-items: center; }
+.score-main { display: flex; align-items: baseline; gap: .3rem; }
+.score-num { font-family: var(--f-title); font-size: 3.4rem; color: var(--gold-2); line-height: 1; }
+.rank { font-family: var(--f-title); color: var(--fog); font-size: 1.2rem; margin: .2rem 0 0; }
+.score-lines { grid-column: 1 / -1; list-style: none; padding: 0; margin: .4rem 0 0; display: grid; gap: .45rem; }
+.score-lines li { display: grid; grid-template-columns: 180px 1fr 70px; gap: .8rem; align-items: center; font-size: .9rem; }
+.score-lines .bar { height: 6px; background: rgba(255,255,255,.08); border-radius: 3px; overflow: hidden; }
+.score-lines .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold-dim), var(--gold-2)); }
+.score-lines b { font-family: var(--f-mono); text-align: end; }
+.unlock { grid-column: 1 / -1; display: flex; align-items: center; gap: .5rem; margin: .6rem 0 0; color: #9fd39f; font-weight: 700; }
+.how-list { margin: 0; padding-inline-start: 1.4rem; display: grid; gap: .6rem; }
+.how-list li::marker { color: var(--gold); font-family: var(--f-title); }
+.proof-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+.proof-list li { display: flex; gap: .8rem; align-items: flex-start; }
+.doc-ref { flex: none; font-family: var(--f-mono); font-size: .75rem; background: var(--gold); color: #1b1206; padding: .1rem .45rem; margin-top: .3rem; white-space: nowrap; }
+.chain { display: grid; gap: .8rem; }
+.chain-link { position: relative; padding: .8rem 1rem; border-inline-start: 3px solid #b3121b; background: rgba(179,18,27,.07); }
+.chain-link b { color: var(--gold-2); font-family: var(--f-title); }
+.chain-link p { margin: .2rem 0 0; }
+.innocents { display: grid; gap: 1rem; }
+.innocent { display: flex; gap: 1rem; align-items: flex-start; }
+.inn-photo { width: 72px !important; height: 90px !important; flex: none; border: 3px solid #f2ead7; filter: grayscale(.4); }
+.innocent p { margin: .2rem 0 0; color: #c3c8d2; font-size: .95rem; }
+.contra { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: .5rem; }
+.contra li::marker { content: '✕  '; color: #ff8a7a; }
+.verdict-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
+
+@media (max-width: 640px) {
+  .score-card { grid-template-columns: 1fr; }
+  .score-lines li { grid-template-columns: 1fr 70px; }
+  .score-lines .bar { grid-column: 1 / -1; order: 3; }
+  .killer-reveal { flex-direction: column; text-align: center; }
+}

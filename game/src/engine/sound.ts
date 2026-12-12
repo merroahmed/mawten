@@ -1,16 +1,30 @@
-// Small synthesized sound kit (Web Audio) — no audio files needed.
+// Synthesized sound kit (Web Audio): effects and a rain ambience.
+// No audio files are needed except the narration.
 
 let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
 let muted = false;
+let volume = 0.9;
 
 export function setMuted(m: boolean) {
   muted = m;
+  if (master) master.gain.value = m ? 0 : volume;
 }
+export function setVolume(v: number) {
+  volume = v;
+  if (master && !muted) master.gain.value = v;
+}
+export const isMuted = () => muted;
+export const getVolume = () => volume;
 
 function ac(): AudioContext | null {
-  if (muted) return null;
   try {
-    if (!ctx) ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    if (!ctx) {
+      ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : volume;
+      master.connect(ctx.destination);
+    }
     if (ctx.state === 'suspended') void ctx.resume();
     return ctx;
   } catch {
@@ -18,24 +32,32 @@ function ac(): AudioContext | null {
   }
 }
 
-function noise(c: AudioContext, dur: number, freq: number, q: number, gain: number, type: BiquadFilterType = 'bandpass') {
+function noiseBuffer(c: AudioContext, dur: number, decay = true) {
   const len = Math.floor(c.sampleRate * dur);
   const buf = c.createBuffer(1, len, c.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (decay ? 1 - i / len : 1);
+  return buf;
+}
+
+function noise(dur: number, freq: number, q: number, gain: number, type: BiquadFilterType = 'bandpass', delay = 0) {
+  const c = ac();
+  if (!c || !master || muted) return;
   const src = c.createBufferSource();
-  src.buffer = buf;
+  src.buffer = noiseBuffer(c, dur);
   const f = c.createBiquadFilter();
   f.type = type;
   f.frequency.value = freq;
   f.Q.value = q;
   const g = c.createGain();
   g.gain.value = gain;
-  src.connect(f).connect(g).connect(c.destination);
-  src.start();
+  src.connect(f).connect(g).connect(master);
+  src.start(c.currentTime + delay);
 }
 
-function tone(c: AudioContext, freq: number, dur: number, gain: number, type: OscillatorType = 'sine', delay = 0, slideTo?: number) {
+function tone(freq: number, dur: number, gain: number, type: OscillatorType = 'sine', delay = 0, slideTo?: number) {
+  const c = ac();
+  if (!c || !master || muted) return;
   const o = c.createOscillator();
   const g = c.createGain();
   const t = c.currentTime + delay;
@@ -45,51 +67,90 @@ function tone(c: AudioContext, freq: number, dur: number, gain: number, type: Os
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(gain, t + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(c.destination);
+  o.connect(g).connect(master);
   o.start(t);
-  o.stop(t + dur + 0.02);
+  o.stop(t + dur + 0.05);
 }
 
 export const sfx = {
-  paper() {
-    const c = ac();
-    if (c) noise(c, 0.28, 2400, 0.6, 0.18);
+  click: () => tone(1300, 0.04, 0.04, 'square'),
+  paper: () => noise(0.3, 2600, 0.7, 0.16),
+  page: () => {
+    noise(0.18, 3200, 0.8, 0.12);
+    noise(0.22, 1800, 0.6, 0.08, 'bandpass', 0.08);
   },
-  click() {
-    const c = ac();
-    if (c) tone(c, 1400, 0.04, 0.05, 'square');
+  stamp: () => {
+    tone(110, 0.28, 0.35, 'sine', 0, 45);
+    noise(0.12, 380, 1, 0.3, 'lowpass');
   },
-  stamp() {
-    const c = ac();
-    if (!c) return;
-    tone(c, 120, 0.25, 0.35, 'sine', 0, 50);
-    noise(c, 0.12, 400, 1, 0.3, 'lowpass');
+  whoosh: () => noise(0.7, 700, 0.4, 0.16, 'lowpass'),
+  pin: () => tone(950, 0.08, 0.07, 'triangle', 0, 520),
+  string: () => tone(220, 0.35, 0.05, 'triangle', 0, 330),
+  unlock: () => {
+    tone(523, 0.2, 0.08, 'triangle');
+    tone(784, 0.35, 0.08, 'triangle', 0.13);
   },
-  whoosh() {
-    const c = ac();
-    if (c) noise(c, 0.6, 800, 0.4, 0.14, 'lowpass');
+  success: () => [392, 523, 659, 784].forEach((f, i) => tone(f, 0.9, 0.06, 'triangle', i * 0.16)),
+  fail: () => {
+    tone(196, 0.9, 0.07, 'sawtooth', 0, 98);
+    tone(147, 1.2, 0.06, 'sine', 0.25, 90);
   },
-  pin() {
-    const c = ac();
-    if (c) tone(c, 900, 0.08, 0.08, 'triangle', 0, 500);
+  heartbeat: () => {
+    tone(60, 0.18, 0.4, 'sine', 0, 40);
+    tone(55, 0.2, 0.3, 'sine', 0.22, 38);
   },
-  type() {
+  thunder: () => {
     const c = ac();
-    if (c) noise(c, 0.03, 3000, 2, 0.12);
-  },
-  unlock() {
-    const c = ac();
-    if (!c) return;
-    tone(c, 523, 0.18, 0.08, 'triangle');
-    tone(c, 784, 0.3, 0.08, 'triangle', 0.12);
-  },
-  success() {
-    const c = ac();
-    if (!c) return;
-    [523, 659, 784, 1046].forEach((f, i) => tone(c, f, 0.5, 0.07, 'triangle', i * 0.12));
-  },
-  error() {
-    const c = ac();
-    if (c) tone(c, 220, 0.2, 0.06, 'sawtooth', 0, 160);
+    if (!c || !master || muted) return;
+    const src = c.createBufferSource();
+    src.buffer = noiseBuffer(c, 3.2);
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 180;
+    const g = c.createGain();
+    const t = c.currentTime;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.55, t + 0.15);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 3.1);
+    src.connect(f).connect(g).connect(master);
+    src.start();
   },
 };
+
+// ── Rain ambience ────────────────────────────────────────────
+
+let rain: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
+
+export function startRain(level = 0.12) {
+  const c = ac();
+  if (!c || !master) return;
+  if (rain) {
+    rain.gain.gain.linearRampToValueAtTime(level, c.currentTime + 1.5);
+    return;
+  }
+  const src = c.createBufferSource();
+  src.buffer = noiseBuffer(c, 4, false);
+  src.loop = true;
+  const hp = c.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 600;
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 5200;
+  const gain = c.createGain();
+  gain.gain.value = 0;
+  gain.gain.linearRampToValueAtTime(level, c.currentTime + 2.5);
+  src.connect(hp).connect(lp).connect(gain).connect(master);
+  src.start();
+  rain = { src, gain };
+}
+
+export function stopRain() {
+  if (!rain || !ctx) return;
+  const r = rain;
+  rain = null;
+  r.gain.gain.cancelScheduledValues(ctx.currentTime);
+  r.gain.gain.setValueAtTime(r.gain.gain.value, ctx.currentTime);
+  r.gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.2);
+  setTimeout(() => r.src.stop(), 1400);
+}

@@ -1,169 +1,155 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { CaseDefinition, GameState, Lang, ReportDraft, TimelineCard } from './types';
-import { localProgressRepo } from './progressRepo';
-import { setMuted } from './sound';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { BoardState, CaseProgress, Lang, SaveData, T } from './types';
+import { CASES } from '../cases';
+import { setMuted, setVolume } from './sound';
 
-export function shuffled<T>(arr: T[], isSorted: (a: T[]) => boolean): T[] {
-  const a = [...arr];
-  for (let tries = 0; tries < 20; tries++) {
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    if (!isSorted(a)) break;
+// ── Persistence ──────────────────────────────────────────────
+// Progress lives in this browser (localStorage). The rest of the
+// app only talks to the store, so an account-backed save can
+// replace `load`/`persist` later without touching the screens.
+
+const KEY = 'mawten.detective.v3';
+
+export const emptyBoard = (): BoardState => ({ items: [], links: [], view: { x: 0, y: 0, z: 0.8 } });
+
+export const emptyCase = (): CaseProgress => ({
+  storySeen: false,
+  opened: [],
+  cardsRead: [],
+  board: emptyBoard(),
+  attempts: 0,
+  solved: false,
+});
+
+function initialLang(saved?: Lang): Lang {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q === 'ar' || q === 'en') return q;
+  if (saved) return saved;
+  try {
+    const site = JSON.parse(localStorage.getItem('mawten.prefs.v1') || '{}');
+    if (site.lang === 'ar' || site.lang === 'en') return site.lang;
+  } catch {
+    /* ignore */
   }
-  return a;
+  return 'ar';
 }
 
-export function freshState(c: CaseDefinition): GameState {
-  const ids = c.timelineEvents.map((e) => e.id);
-  const cards: TimelineCard[] = shuffled(c.timelineEvents, (a) => a.every((e, i) => e.id === ids[i])).map((e) => ({
-    id: e.id,
-    note: '',
-    sourceDocId: e.sourceDocId,
-  }));
-  const emptyReport: ReportDraft = { suspect: '', what: '', when: '', why: '', where: '', evidence: [], timeline: [], explanation: '' };
+function load(): SaveData {
+  let saved: Partial<SaveData> = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+  } catch {
+    /* ignore */
+  }
   return {
-    version: 1,
-    lang: 'ar',
-    caseId: c.id,
-    playerName: '',
-    introSeen: false,
-    companionId: 'owl',
-    muted: false,
-    opened: [],
-    marked: [],
-    notes: {},
-    board: { cards: [], links: [] },
-    timeline: { cards },
-    hintsUsed: {},
-    report: emptyReport,
+    v: 3,
+    lang: initialLang(saved.lang),
+    muted: saved.muted ?? false,
+    volume: saved.volume ?? 0.9,
+    cases: saved.cases ?? {},
   };
 }
 
-/** 0 briefing · 1 gather · 2 reconstruct · 3 confirm · 4 report · 5 closed */
-export function computeStage(s: GameState, c: CaseDefinition): number {
-  if (s.result) return 5;
-  if (!s.opened.includes('d01')) return 0;
-  const gatherDocs = ['d02', 'd03', 'd04', 'd05', 'd06'];
-  if (!gatherDocs.every((d) => s.opened.includes(d))) return 1;
-  if (!s.timeline.savedAt) return 2;
-  if (!s.opened.includes('d08')) return 3;
-  void c;
-  return 4;
+function persist(d: SaveData) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(d));
+  } catch {
+    /* storage full or blocked: the game keeps running in memory */
+  }
 }
 
-export function computeProgress(s: GameState, stage: number): number {
-  if (stage >= 5) return 100;
-  let partial = 0;
-  if (stage === 1) partial = ['d02', 'd03', 'd04', 'd05', 'd06'].filter((d) => s.opened.includes(d)).length / 5;
-  return Math.round(((stage + partial) / 5) * 100);
+// ── Unlocking ────────────────────────────────────────────────
+
+export type CaseStatus = 'open' | 'progress' | 'solved' | 'locked' | 'soon';
+
+export function caseStatus(d: SaveData, id: string): CaseStatus {
+  const i = CASES.findIndex((c) => c.id === id);
+  const entry = CASES[i];
+  if (!entry) return 'locked';
+  const p = d.cases[id];
+  if (p?.solved) return 'solved';
+  const prev = CASES[i - 1];
+  const unlocked = i === 0 || !!d.cases[prev.id]?.solved;
+  if (!unlocked) return 'locked';
+  if (entry.comingSoon || !entry.load) return 'soon';
+  if (p && (p.storySeen || p.opened.length || p.attempts)) return 'progress';
+  return 'open';
 }
 
-interface Toast {
-  id: number;
-  text: string;
-  tone: 'info' | 'gold' | 'teal';
-}
+// ── Context ──────────────────────────────────────────────────
 
 interface Store {
-  c: CaseDefinition;
-  s: GameState;
-  stage: number;
-  progress: number;
-  hintsTotal: number;
-  set: (fn: (s: GameState) => GameState) => void;
+  data: SaveData;
   lang: Lang;
+  dir: 'rtl' | 'ltr';
+  /** Pick the current language of a bilingual text. */
+  t: (x: T | undefined) => string;
+  /** Inline bilingual string. */
   L: (en: string, ar: string) => string;
-  reset: () => void;
-  toasts: Toast[];
-  toast: (text: string, tone?: Toast['tone']) => void;
-  lastSaved: number;
+  setLang: (l: Lang) => void;
+  setMute: (m: boolean) => void;
+  setVol: (v: number) => void;
+  progress: (caseId: string) => CaseProgress;
+  update: (caseId: string, fn: (p: CaseProgress) => CaseProgress) => void;
+  resetCase: (caseId: string) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
 
-/** Drop event text/time that only copies a case default, so the active language shows. */
-function normalize(saved: GameState, cases: Record<Lang, CaseDefinition>): GameState {
-  const defaults = Object.values(cases).flatMap((c) => c.timelineEvents);
-  const cards = saved.timeline.cards.map((card) => {
-    const same = defaults.filter((e) => e.id === card.id);
-    if (!same.length) return card;
-    const { sourceLabel: _src, ...rest } = card;
-    const out = { ...rest };
-    if (out.text !== undefined && same.some((e) => e.text === out.text)) delete out.text;
-    if (out.time !== undefined && same.some((e) => e.time === out.time)) delete out.time;
-    return out;
-  });
-  return { ...saved, lang: saved.lang ?? 'ar', playerName: saved.playerName ?? '', timeline: { ...saved.timeline, cards } };
-}
-
-export function GameProvider({ cases, children }: { cases: Record<Lang, CaseDefinition>; children: ReactNode }) {
-  const base = cases.ar;
-  const [s, setS] = useState<GameState>(() => {
-    const saved = localProgressRepo.load(base.id);
-    return saved ? normalize(saved, cases) : freshState(base);
-  });
-  const caseDef = cases[s.lang] ?? base;
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [data, setData] = useState<SaveData>(load);
 
   useEffect(() => {
-    document.documentElement.lang = s.lang;
-    document.documentElement.dir = s.lang === 'ar' ? 'rtl' : 'ltr';
-    document.title = s.lang === 'ar' ? 'موطن — القضية 001: النموذج الأولي المفقود' : 'MAWTEN — Case 001: The Missing Prototype';
-  }, [s.lang]);
-  const [toasts, setToasts] = useState<Toast[]>([]);
-  const [lastSaved, setLastSaved] = useState(0);
-  const tid = useRef(0);
-
-  useEffect(() => {
-    setMuted(s.muted);
-  }, [s.muted]);
-
-  // debounced autosave
-  useEffect(() => {
-    const t = setTimeout(() => {
-      localProgressRepo.save(s);
-      setLastSaved(Date.now());
-    }, 300);
+    const t = setTimeout(() => persist(data), 250);
     return () => clearTimeout(t);
-  }, [s]);
+  }, [data]);
 
-  const set = useCallback((fn: (s: GameState) => GameState) => setS((prev) => fn(prev)), []);
-  const toast = useCallback((text: string, tone: Toast['tone'] = 'info') => {
-    const id = ++tid.current;
-    setToasts((t) => [...t, { id, text, tone }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3600);
+  useEffect(() => {
+    document.documentElement.lang = data.lang;
+    document.documentElement.dir = data.lang === 'ar' ? 'rtl' : 'ltr';
+    document.title = data.lang === 'ar' ? 'موطن — ملفات المحقق' : 'MAWTEN — Detective Files';
+  }, [data.lang]);
+
+  useEffect(() => {
+    setMuted(data.muted);
+  }, [data.muted]);
+  useEffect(() => {
+    setVolume(data.volume);
+  }, [data.volume]);
+
+  const update = useCallback((caseId: string, fn: (p: CaseProgress) => CaseProgress) => {
+    setData((d) => ({ ...d, cases: { ...d.cases, [caseId]: fn(d.cases[caseId] ?? emptyCase()) } }));
   }, []);
-  const reset = useCallback(() => {
-    localProgressRepo.clear(caseDef.id);
-    setS((prev) => ({ ...freshState(caseDef), lang: prev.lang, muted: prev.muted, companionId: prev.companionId, playerName: prev.playerName }));
-  }, [caseDef]);
 
-  const stage = computeStage(s, caseDef);
-  const value = useMemo<Store>(
-    () => ({
-      c: caseDef,
-      s,
-      stage,
-      progress: computeProgress(s, stage),
-      hintsTotal: Object.values(s.hintsUsed).reduce((a, b) => a + b, 0),
-      set,
-      lang: s.lang,
-      L: (en: string, ar: string) => (s.lang === 'ar' ? ar : en),
-      reset,
-      toasts,
-      toast,
-      lastSaved,
-    }),
-    [caseDef, s, stage, set, reset, toasts, toast, lastSaved],
-  );
+  const value = useMemo<Store>(() => {
+    const lang = data.lang;
+    return {
+      data,
+      lang,
+      dir: lang === 'ar' ? 'rtl' : 'ltr',
+      t: (x) => (x ? (lang === 'ar' ? x.ar : x.en) : ''),
+      L: (en, ar) => (lang === 'ar' ? ar : en),
+      setLang: (l) => setData((d) => ({ ...d, lang: l })),
+      setMute: (m) => setData((d) => ({ ...d, muted: m })),
+      setVol: (v) => setData((d) => ({ ...d, volume: v })),
+      progress: (id) => data.cases[id] ?? emptyCase(),
+      update,
+      resetCase: (id) =>
+        setData((d) => {
+          const old = d.cases[id];
+          // Keep the solved flag and best score: only the investigation restarts.
+          return { ...d, cases: { ...d.cases, [id]: { ...emptyCase(), storySeen: true, solved: !!old?.solved, best: old?.best } } };
+        }),
+    };
+  }, [data, update]);
+
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-export function useGame(): Store {
+export function useStore(): Store {
   const v = useContext(Ctx);
-  if (!v) throw new Error('useGame outside provider');
+  if (!v) throw new Error('useStore outside StoreProvider');
   return v;
 }
 
-export const uid = () => Math.random().toString(36).slice(2, 9);
+export const uid = () => Math.random().toString(36).slice(2, 10);

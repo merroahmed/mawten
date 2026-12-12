@@ -1,174 +1,197 @@
-// ───────────────────────────────────────────────────────────────
-// Case engine types. A case is pure data; the engine and UI are
-// shared by every case. Add a new case by adding a folder under
-// src/cases/ that exports a CaseDefinition (+ a server-side solution).
-// ───────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// Shared types. A case is pure data (src/cases/<id>/); the
+// screens and the engine work for every case.
+// ─────────────────────────────────────────────────────────────
 
-export type DocTemplate =
-  | 'incident'
-  | 'suspects'
-  | 'discovery'
-  | 'accessLog'
-  | 'cctvMail'
-  | 'maintenance'
-  | 'timeline'
-  | 'inspection';
+export type Lang = 'ar' | 'en';
 
-export interface CaseDocument {
-  id: string;
-  number: string; // "01"
-  title: string;
-  code: string; // report / log id
-  template: DocTemplate;
-  /** Stage index at which this document becomes available. */
-  unlockStage: number;
-  tagline: string;
+/** A text in both languages. */
+export interface T {
+  en: string;
+  ar: string;
 }
+
+/** An image file (imported from "game background"), with its natural size. */
+export interface Img {
+  src: string;
+  w: number;
+  h: number;
+}
+
+/** A rectangle cut out of an image, in the image's own pixels. */
+export interface Crop {
+  img: Img;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Anything that can be shown as a picture: a whole image or a crop of one. */
+export type Pic = Img | Crop;
+
+// ── Documents ────────────────────────────────────────────────
+
+export type Block =
+  | { type: 'heading'; text: T }
+  | { type: 'fields'; rows: [T, T][] }
+  | { type: 'p'; text: T }
+  | { type: 'list'; items: T[]; ordered?: boolean }
+  | { type: 'table'; head: T[]; rows: (T | string)[][]; mono?: boolean; highlight?: number[] }
+  | { type: 'transcript'; who: { q: T; a: T }; lines: { q?: true; text: T }[] }
+  | { type: 'email'; from: string; to: string; date: string; subject: T; body: T }
+  | { type: 'chat'; owner: T; messages: { time: string; from: T; out?: boolean; text: T; meta?: T }[] }
+  | { type: 'photo'; pic: Pic; caption: T; wide?: boolean }
+  | { type: 'handwritten'; text: T }
+  | { type: 'stamp'; text: T; tone?: 'red' | 'blue' }
+  | { type: 'note'; text: T }
+  | { type: 'plan' }
+  | { type: 'divider' };
+
+export interface CaseDoc {
+  id: string;
+  number: string;
+  /** Which part of the investigation it belongs to (index into CaseData.docGroups). */
+  group: number;
+  title: T;
+  /** Short line under the title (report code, author…). */
+  code: T;
+  /** The picture used for the document's thumbnail on the desk. */
+  thumb: Pic;
+  /** A portrait shown at the top of the page (suspect / victim files). */
+  portrait?: Img;
+  classified?: boolean;
+  blocks: Block[];
+}
+
+// ── People, evidence, board ──────────────────────────────────
 
 export interface Suspect {
   id: string;
-  name: string;
-  position: string;
-  department: string;
-  access: string;
-  statement: string[];
-  statementTime: string;
-  portrait: { skin: string; hair: string; hairStyle: 'short' | 'long' | 'cap'; shirt: string };
-}
-
-export interface EvidenceItem {
-  id: string;
+  name: T;
+  role: T;
+  age: number;
+  portrait: Img;
+  /** Where the face is, as object-position (so crops keep the face). */
+  focus?: string;
+  summary: T;
   docId: string;
-  title: string;
-  detail: string;
+}
+
+export interface BoardSource {
+  id: string;
+  kind: 'person' | 'evidence' | 'doc' | 'event';
+  label: T;
+  sub?: T;
+  pic?: Pic;
+  /** Simple drawn icon when there is no picture. */
+  icon?: 'link' | 'card' | 'phone' | 'folder' | 'note' | 'clock' | 'print' | 'glass';
   time?: string;
-  people?: string[];
-  kind: 'statement' | 'record' | 'image' | 'email' | 'report';
 }
 
-export interface TimelineEventDef {
+export interface InfoCard {
   id: string;
-  time: string; // display
-  text: string;
-  sourceDocId: string;
-  sourceLabel: string;
+  title: T;
+  teaser: T;
+  body: T[];
+  /** Which ticket of the info-card sheet to use (0–3). */
+  ticket: number;
 }
 
-export interface Stage {
+export interface Solution {
+  killer: string;
+  /** How the crime was committed, step by step. */
+  how: T[];
+  /** The evidence that proves it, each tied to a document. */
+  proof: { text: T; doc: string }[];
+  /** How the pieces connect: motive, means, opportunity, lies. */
+  chain: { label: T; text: T }[];
+  /** Why each innocent suspect is innocent. */
+  innocence: Record<string, T>;
+  /** Contradictions the detective should have noticed. */
+  contradictions: T[];
+}
+
+export interface CaseData {
   id: string;
-  title: string;
-  objective: string;
-  hints: [string, string, string];
-}
-
-export interface CompanionAnswer {
-  keywords: string[];
-  answer: string;
-}
-
-export interface ChoiceQuestion {
-  id: 'what' | 'when' | 'why' | 'where';
-  label: string;
-  options: { id: string; text: string }[];
-}
-
-export interface CaseDefinition {
-  id: string;
-  caseNumber: string;
-  title: string;
-  company: string;
-  difficulty: string;
-  documents: CaseDocument[];
+  number: string;
+  title: T;
+  subtitle: T;
+  cover: Img;
+  story: { scene: Img; lines: T[]; audioBase: string };
+  /** Scene behind the investigation desk. */
+  desk: Img;
+  docGroups: T[];
+  documents: CaseDoc[];
+  infoCards: InfoCard[];
   suspects: Suspect[];
-  reportCandidates: { id: string; name: string; role: string }[];
-  evidence: EvidenceItem[];
-  timelineEvents: TimelineEventDef[];
-  stages: Stage[];
-  companionKnowledge: CompanionAnswer[];
-  questions: ChoiceQuestion[];
-  skills: string[];
+  board: BoardSource[];
+  solution: Solution;
+  /** Id this game reports to the MAWTEN site. */
+  siteGameId?: string;
 }
 
-// ── Player progress (persisted) ──────────────────────────────
-
-export interface BoardCard {
+/** What the case list knows before a case is loaded. */
+export interface CaseEntry {
   id: string;
-  kind: 'evidence' | 'note';
-  refId?: string; // evidence id
-  text?: string; // note text
+  number: string;
+  title: T;
+  subtitle: T;
+  cover?: Pic;
+  difficulty: T;
+  /** A case that is announced but has no content yet. */
+  comingSoon?: boolean;
+  load?: () => Promise<CaseData>;
+}
+
+// ── Saved progress ───────────────────────────────────────────
+
+export interface BoardItem {
+  id: string;
+  /** BoardSource id, or undefined for a note. */
+  ref?: string;
+  note?: string;
   x: number;
   y: number;
-  color?: 'yellow' | 'blue' | 'pink';
+  rot: number;
 }
 
 export interface BoardLink {
   id: string;
-  from: string;
-  to: string;
-  label: string;
+  a: string;
+  b: string;
 }
 
-export interface TimelineCard {
-  id: string;
-  /** Player override; when absent the localized case text is shown. */
-  time?: string;
-  text?: string;
-  note: string;
-  sourceDocId?: string;
-  sourceLabel?: string;
-  custom?: boolean;
+export interface BoardState {
+  items: BoardItem[];
+  links: BoardLink[];
+  view: { x: number; y: number; z: number };
 }
 
-export interface ReportDraft {
-  suspect: string;
-  what: string;
-  when: string;
-  why: string;
-  where: string;
-  evidence: string[];
-  timeline: string[]; // ordered timeline event ids
-  explanation: string;
-}
-
-export interface ScoreLine {
-  key: string;
-  label: string;
-  earned: number;
-  max: number;
-  feedback: string;
-}
-
-export interface EvaluationResult {
-  lang?: Lang;
-  total: number;
-  max: number;
+export interface CaseResult {
+  accused: string;
+  correct: boolean;
+  score: number;
   stars: number;
-  bonus: number;
-  bonusMax: number;
-  lines: ScoreLine[];
-  badge: string;
-  nextLevelUnlocked: boolean;
-  solutionSummary: string[];
-  evidenceChain: string[];
-  submittedAt: number;
+  attempt: number;
+  at: number;
 }
 
-export type Lang = 'ar' | 'en';
-
-export interface GameState {
-  version: 1;
-  lang: Lang;
-  caseId: string;
-  playerName: string;
-  introSeen: boolean;
-  companionId: string;
-  muted: boolean;
+export interface CaseProgress {
+  storySeen: boolean;
   opened: string[];
-  marked: string[];
-  notes: Record<string, string>;
-  board: { cards: BoardCard[]; links: BoardLink[]; savedAt?: number };
-  timeline: { cards: TimelineCard[]; savedAt?: number };
-  hintsUsed: Record<string, number>;
-  report: ReportDraft;
-  result?: EvaluationResult;
+  cardsRead: string[];
+  board: BoardState;
+  attempts: number;
+  solved: boolean;
+  best?: number;
+  last?: CaseResult;
+}
+
+export interface SaveData {
+  v: 3;
+  lang: Lang;
+  muted: boolean;
+  volume: number;
+  cases: Record<string, CaseProgress>;
 }

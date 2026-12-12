@@ -1,18 +1,19 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { GameProvider } from './engine/store';
-import { case001ByLang } from './cases/case001';
+import { StoreProvider } from './engine/store';
 import App from './App';
 import './styles/base.css';
-import './styles/room.css';
-import './styles/docs.css';
-import './styles/tools.css';
-import './styles/rtl.css';
+import './styles/home.css';
+import './styles/story.css';
+import './styles/case.css';
+import './styles/paper.css';
+import './styles/board.css';
+import './styles/verdict.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <GameProvider cases={case001ByLang}>
+    <StoreProvider>
       <App />
-    </GameProvider>
+    </StoreProvider>
   </StrictMode>,
 );

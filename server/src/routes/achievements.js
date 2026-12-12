@@ -9,10 +9,10 @@ const r = Router();
 export const GAMES = {
   'case-001': {
     id: 'case-001',
-    title: { ar: 'القضية 001 — النموذج الأولي المفقود', en: 'Case 001 — The Missing Prototype' },
+    title: { ar: 'ملفات المحقق — قتيل الحفل', en: 'Detective Files — The Party Murder' },
     desc: {
-      ar: 'تحقيق كامل: مستندات ومشتبه بهم وأدلة ولوحة ربط وخط زمني وتقرير نهائي.',
-      en: 'A full investigation: documents, suspects, evidence, a board, a timeline and a final report.',
+      ar: 'عِش قصة الجريمة، واقرأ ملف القضية، واربط الأدلة على سبورة التحقيق، ثم اكشف القاتل.',
+      en: 'Live the story of the crime, read the case file, connect the clues on the board, and name the killer.',
     },
     skills: { ar: ['التفكير النقدي', 'مقارنة المصادر', 'الاستنتاج'], en: ['Critical thinking', 'Comparing sources', 'Deduction'] },
     path: '/play/case-001/',
