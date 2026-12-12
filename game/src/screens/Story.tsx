@@ -3,7 +3,7 @@ import type { CaseData } from '../engine/types';
 import { go } from '../engine/router';
 import { useStore } from '../engine/store';
 import { useNarration } from '../engine/narrator';
-import { sfx } from '../engine/sound';
+import { sfx, startRain, stopRain } from '../engine/sound';
 import { Icon, LangSwitch } from '../ui/Controls';
 import { PicView } from '../ui/Pic';
 import { FORMS, PAPER } from '../assets';
@@ -20,8 +20,7 @@ export default function Story({ c }: { c: CaseData }) {
 
   const storm = (c.ambience ?? 'storm') === 'storm';
 
-  // No sound under the narration: only the narrator is heard. The light effects stay.
-  // Museum: now and then a sweep of light across the glass.
+  // Museum (case 002): no sound under the narration, only a silent sweep of light now and then.
   useEffect(() => {
     if (!started || storm) return;
     let id = 0;
@@ -35,18 +34,23 @@ export default function Story({ c }: { c: CaseData }) {
     return () => clearTimeout(id);
   }, [started, storm]);
 
-  // Storm: lightning flashes (silent).
+  // Storm (case 001): rain and thunder while the story plays.
   useEffect(() => {
     if (!started || !storm) return;
+    startRain(0.1);
     let id = 0;
     const strike = () => {
       id = window.setTimeout(() => {
         setFlash((f) => f + 1);
+        window.setTimeout(() => sfx.thunder(), 500 + Math.random() * 900);
         strike();
       }, 9000 + Math.random() * 11000);
     };
     strike();
-    return () => clearTimeout(id);
+    return () => {
+      clearTimeout(id);
+      stopRain();
+    };
   }, [started, storm]);
 
   // Language changed mid-story: restart the current line in the new voice.
