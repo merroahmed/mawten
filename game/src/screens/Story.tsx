@@ -3,7 +3,7 @@ import type { CaseData } from '../engine/types';
 import { go } from '../engine/router';
 import { useStore } from '../engine/store';
 import { useNarration } from '../engine/narrator';
-import { sfx, startRain, stopRain } from '../engine/sound';
+import { sfx, startHum, startRain, stopHum, stopRain } from '../engine/sound';
 import { Icon, LangSwitch } from '../ui/Controls';
 import { PicView } from '../ui/Pic';
 import { FORMS, PAPER } from '../assets';
@@ -18,9 +18,30 @@ export default function Story({ c }: { c: CaseData }) {
   const line = c.story.lines[n.index];
   const words = useMemo(() => t(line).split(/\s+/), [line, t]);
 
-  // Rain and thunder while the story plays.
+  const storm = (c.ambience ?? 'storm') === 'storm';
+
+  // Museum: a low hall hum, and now and then a glass chime with a sweep of light.
   useEffect(() => {
-    if (!started) return;
+    if (!started || storm) return;
+    startHum(0.05);
+    let id = 0;
+    const ring = () => {
+      id = window.setTimeout(() => {
+        setFlash((f) => f + 1);
+        sfx.chime();
+        ring();
+      }, 11000 + Math.random() * 9000);
+    };
+    ring();
+    return () => {
+      clearTimeout(id);
+      stopHum();
+    };
+  }, [started, storm]);
+
+  // Storm: rain and thunder while the story plays.
+  useEffect(() => {
+    if (!started || !storm) return;
     startRain(0.1);
     let id = 0;
     const strike = () => {
@@ -35,7 +56,7 @@ export default function Story({ c }: { c: CaseData }) {
       clearTimeout(id);
       stopRain();
     };
-  }, [started]);
+  }, [started, storm]);
 
   // Language changed mid-story: restart the current line in the new voice.
   useEffect(() => {
@@ -75,13 +96,22 @@ export default function Story({ c }: { c: CaseData }) {
   const total = c.story.lines.length;
 
   return (
-    <div className={`story ${started ? 'on' : ''} ${outro ? 'leaving' : ''}`}>
+    <div className={`story amb-${storm ? 'storm' : 'museum'} ${started ? 'on' : ''} ${outro ? 'leaving' : ''}`}>
       <div className="story-scene">
         <PicView pic={c.story.scene} fit="cover" focus="50% 50%" className="story-img" />
       </div>
-      <div className="rain rain-a" aria-hidden />
-      <div className="rain rain-b" aria-hidden />
-      <div key={flash} className={`lightning ${flash ? 'go' : ''}`} aria-hidden />
+      {storm ? (
+        <>
+          <div className="rain rain-a" aria-hidden />
+          <div className="rain rain-b" aria-hidden />
+          <div key={flash} className={`lightning ${flash ? 'go' : ''}`} aria-hidden />
+        </>
+      ) : (
+        <>
+          <div className="beams" aria-hidden />
+          <div key={flash} className={`glint ${flash ? 'go' : ''}`} aria-hidden />
+        </>
+      )}
       <div className="story-vignette" aria-hidden />
       <div className="letterbox top" aria-hidden />
       <div className="letterbox bottom" aria-hidden />

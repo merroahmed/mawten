@@ -1,0 +1,238 @@
+import type { BoardSource, InfoCard, Question, ReportSpec, Suspect, T, TimelineEvent } from '../../engine/types';
+import { ADEL, COVER, HALL, KARIM, LAILA, NADINE, SAMEH, SHOTS } from './assets';
+
+const t = (en: string, ar: string): T => ({ en, ar });
+
+export const SUSPECTS: Suspect[] = [
+  {
+    id: 'sameh',
+    name: t('Dr Sameh Nader', 'دكتور سامح نادر'),
+    role: t('Museum director', 'مدير المتحف'),
+    age: 52,
+    portrait: SAMEH,
+    focus: '50% 30%',
+    summary: t('Approves the opening of every display case. Deep in debt, with unexplained transfers in his account. Says he left at 6:30 PM and never came back.', 'يعتمد فتح صناديق العرض. غارق في الديون، وفي حسابه تحويلات غير مفسّرة. يقول إنه غادر 6:30 مساءً ولم يعد.'),
+    docId: 's1',
+  },
+  {
+    id: 'laila',
+    name: t('Laila Mansour', 'ليلى منصور'),
+    role: t('Archaeologist', 'عالمة آثار'),
+    age: 34,
+    portrait: LAILA,
+    focus: '50% 25%',
+    summary: t('The last researcher to examine the jewel. She fought against putting it on display. Says she left at 5:30 PM.', 'آخر باحثة فحصت الجوهرة. عارضت عرضها بشدة. تقول إنها غادرت 5:30 مساءً.'),
+    docId: 's2',
+  },
+  {
+    id: 'karim',
+    name: t('Karim Fouad', 'كريم فؤاد'),
+    role: t('Head of security', 'مسؤول الأمن'),
+    age: 29,
+    portrait: KARIM,
+    focus: '62% 30%',
+    summary: t('Controls the cameras, the entry cards and the alarms. Owes money and asked for an advance. Says he never left the security room.', 'يتحكم في الكاميرات وبطاقات الدخول والإنذار. عليه ديون وطلب سلفة. يقول إنه لم يغادر غرفة الأمن.'),
+    docId: 's3',
+  },
+  {
+    id: 'nadine',
+    name: t('Nadine Sherif', 'نادين شريف'),
+    role: t('Exhibition organiser', 'منظمة المعرض'),
+    age: 31,
+    portrait: NADINE,
+    focus: '50% 22%',
+    summary: t('Holds a pass to every hall and was under pressure to finish on time. Says she left the hall at 7:30 PM.', 'تملك تصريحًا لكل القاعات وكانت تحت ضغط لإنهاء المعرض في موعده. تقول إنها غادرت القاعة 7:30 مساءً.'),
+    docId: 's4',
+  },
+  {
+    id: 'adel',
+    name: t('Adel Roshdy', 'عادل رشدي'),
+    role: t('Restoration technician', 'فني ترميم'),
+    age: 43,
+    portrait: ADEL,
+    focus: '70% 35%',
+    summary: t('Maintains the display cases and holds an official maintenance permit. His fees are overdue. Says he left before 6:30 PM.', 'يصون صناديق العرض ويملك تصريح صيانة رسميًا. مستحقاته متأخرة. يقول إنه غادر قبل 6:30 مساءً.'),
+    docId: 's5',
+  },
+];
+
+export const INFO_CARDS: InfoCard[] = [
+  {
+    id: 'e01',
+    code: 'E-01',
+    ticket: 0,
+    pic: SHOTS.plinth,
+    title: t('Blue powder', 'مسحوق أزرق'),
+    teaser: t('Traces on the edge of the display base.', 'آثار على حافة قاعدة العرض.'),
+    body: [t('Traces were found on the edge of the display base. They look like the material used in the restoration room.', 'وُجدت آثار على حافة قاعدة العرض، وتشبه المادة المستخدمة في غرفة الترميم.')],
+  },
+  {
+    id: 'e02',
+    code: 'E-02',
+    ticket: 1,
+    title: t('A tool mark', 'أثر أداة'),
+    teaser: t('A fine mark inside the base cover.', 'علامة دقيقة داخل غطاء القاعدة.'),
+    body: [t('A fine mark on the inner part of the base cover — the kind a small, precise tool leaves when it is used as a lever.', 'علامة دقيقة على الجزء الداخلي من غطاء القاعدة — من النوع الذي تتركه أداة صغيرة دقيقة عند استخدامها كرافعة.')],
+  },
+  {
+    id: 'e03',
+    code: 'E-03',
+    ticket: 2,
+    title: t('A blue stone', 'حجر أزرق بديل'),
+    teaser: t('Found in a restoration drawer.', 'اكتُشف في درج أدوات الترميم.'),
+    body: [t('A stone that is not original was found inside a drawer of restoration tools. From a distance it looks very much like the King\'s Eye.', 'اكتُشف حجر غير أصلي داخل درج أدوات الترميم. من بعيد يشبه «عين الملك» إلى حد كبير.')],
+  },
+  {
+    id: 'e04',
+    code: 'E-04',
+    ticket: 3,
+    title: t('The tool bag', 'حقيبة الأدوات'),
+    teaser: t('An unusual pressure mark in the padding.', 'آثار ضغط غير معتادة في التبطين.'),
+    body: [t('One of the hollows in the padded bag shows unusual pressure marks — as if something small and hard was carried in it, where no tool fits.', 'أحد تجاويف الحقيبة المبطّنة يحمل آثار ضغط غير معتادة — كأن شيئًا صغيرًا صلبًا حُمل فيه، في مكان لا تناسبه أي أداة.')],
+  },
+  {
+    id: 'e05',
+    code: 'E-05',
+    ticket: 0,
+    title: t('Blue fibres', 'ألياف زرقاء'),
+    teaser: t('Fibres in the restoration bag.', 'ألياف داخل حقيبة الترميم.'),
+    body: [t('Fibres of the same kind as the display-base fabric were found inside the restoration bag.', 'وُجدت ألياف من نفس نوع قماش قاعدة العرض داخل حقيبة الترميم.')],
+  },
+  {
+    id: 'e06',
+    code: 'E-06',
+    ticket: 1,
+    pic: SHOTS.gem,
+    title: t('Documentation photo', 'صورة توثيق الجوهرة'),
+    teaser: t('The official photo of the jewel.', 'الصورة الرسمية للجوهرة.'),
+    body: [t('The original documentation photo shows a small distinctive mark on the back of the jewel. Any piece claimed to be the King\'s Eye can be checked against it.', 'تُظهر صورة التوثيق الأصلية علامة صغيرة مميزة على الجزء الخلفي من الجوهرة. يمكن مطابقة أي قطعة يُدّعى أنها «عين الملك» بها.')],
+  },
+];
+
+export const BOARD_SOURCES: BoardSource[] = [
+  { id: 'p-sameh', kind: 'person', label: t('Sameh Nader', 'سامح نادر'), sub: t('Director', 'المدير'), pic: SAMEH },
+  { id: 'p-laila', kind: 'person', label: t('Laila Mansour', 'ليلى منصور'), sub: t('Archaeologist', 'عالمة آثار'), pic: LAILA },
+  { id: 'p-karim', kind: 'person', label: t('Karim Fouad', 'كريم فؤاد'), sub: t('Security', 'الأمن'), pic: KARIM },
+  { id: 'p-nadine', kind: 'person', label: t('Nadine Sherif', 'نادين شريف'), sub: t('Organiser', 'المنظمة'), pic: NADINE },
+  { id: 'p-adel', kind: 'person', label: t('Adel Roshdy', 'عادل رشدي'), sub: t('Restorer', 'فني الترميم'), pic: ADEL },
+  { id: 'p-mahmoud', kind: 'person', label: t('Mahmoud Hassan', 'محمود حسن'), sub: t('Cleaner · witness', 'عامل نظافة · شاهد'), icon: 'note' },
+
+  { id: 'x-gem', kind: 'evidence', label: t('The King\'s Eye', 'عين الملك'), sub: t('The original jewel', 'الجوهرة الأصلية'), pic: SHOTS.gem },
+  { id: 'x-stone', kind: 'evidence', label: t('E-03 · Blue stone', 'E-03 · الحجر البديل'), sub: t('Restoration drawer', 'درج الترميم'), icon: 'glass' },
+  { id: 'x-case', kind: 'evidence', label: t('Case ROYAL-04', 'صندوق ROYAL-04'), sub: t('Intact, no alarm', 'سليم، بلا إنذار'), pic: SHOTS.showcase },
+  { id: 'x-powder', kind: 'evidence', label: t('E-01 · Blue powder', 'E-01 · المسحوق الأزرق'), sub: t('Edge of the base', 'حافة القاعدة'), pic: SHOTS.plinth },
+  { id: 'x-mark', kind: 'evidence', label: t('E-02 · Tool mark', 'E-02 · أثر الأداة'), sub: t('Inside the cover', 'داخل الغطاء'), icon: 'print' },
+  { id: 'x-bag', kind: 'evidence', label: t('E-04 · Tool bag', 'E-04 · حقيبة الأدوات'), sub: t('Not searched', 'لم تُفتَّش'), icon: 'folder' },
+  { id: 'x-fibres', kind: 'evidence', label: t('E-05 · Blue fibres', 'E-05 · الألياف الزرقاء'), sub: t('Inside the bag', 'داخل الحقيبة'), icon: 'link' },
+  { id: 'x-permit', kind: 'evidence', label: t('Maintenance permit', 'تصريح الصيانة'), sub: t('Account: A. Roshdy', 'حساب: ع. رشدي'), icon: 'card' },
+  { id: 'x-hall', kind: 'evidence', label: t('The Royal Hall', 'القاعة الملكية'), sub: t('Scene', 'مكان الحادث'), pic: HALL },
+
+  { id: 'k-1806', kind: 'event', time: '18:03', label: t('Adel: "the case is ready"', 'عادل: «الصندوق جاهز»') },
+  { id: 'k-1845', kind: 'event', time: '18:45', label: t('Maintenance permit activated', 'تفعيل تصريح الصيانة') },
+  { id: 'k-1848', kind: 'event', time: '18:48', label: t('Adel\'s card at the hall door', 'بطاقة عادل على باب القاعة') },
+  { id: 'k-1906', kind: 'event', time: '19:06', label: t('Case opened', 'فتح الصندوق') },
+  { id: 'k-1913', kind: 'event', time: '19:13', label: t('Case locked again', 'إعادة إغلاق الصندوق') },
+  { id: 'k-1912', kind: 'event', time: '19:12', label: t('Nadine enters the hall', 'نادين تدخل القاعة') },
+  { id: 'k-1954', kind: 'event', time: '19:54', label: t('Adel leaves the restoration corridor with the bag', 'عادل يخرج من ممر الترميم بالحقيبة') },
+  { id: 'k-2002', kind: 'event', time: '20:02', label: t('Adel leaves the museum', 'عادل يغادر المتحف') },
+  { id: 'k-0815', kind: 'event', time: '08:15', label: t('Theft discovered', 'اكتشاف السرقة') },
+];
+
+export const TIMELINE: TimelineEvent[] = [
+  { id: 't01', time: '4:30 PM', text: t('Adel starts preparing the display base', 'عادل يبدأ تجهيز قاعدة العرض'), source: t('Restoration log · 06', 'سجل الترميم · 06') },
+  { id: 't02', time: '5:38 PM', text: t('Laila leaves the museum', 'ليلى تغادر المتحف'), source: t('Entry log · 03', 'سجل الدخول · 03') },
+  { id: 't03', time: '6:25 PM', text: t('Sameh leaves the museum', 'سامح يغادر المتحف'), source: t('Cameras · 04', 'الكاميرات · 04') },
+  { id: 't04', time: '6:45 PM', text: t('Maintenance permit activated', 'تفعيل تصريح الصيانة'), source: t('Protection system · 05', 'نظام الحماية · 05') },
+  { id: 't05', time: '6:48 PM', text: t('Adel\'s card records his entry into the hall', 'بطاقة عادل تسجّل دخوله القاعة'), source: t('Entry log · 03', 'سجل الدخول · 03') },
+  { id: 't06', time: '6:50 PM', text: t('Case switched to maintenance mode', 'تحويل الصندوق إلى وضع الصيانة'), source: t('Protection system · 05', 'نظام الحماية · 05') },
+  { id: 't07', time: '6:52 PM', text: t('Camera shows Adel entering with his tool bag', 'الكاميرا تسجّل دخول عادل حاملًا حقيبة أدواته'), source: t('Cameras · 04', 'الكاميرات · 04') },
+  { id: 't08', time: '7:06 PM', text: t('The display case is opened', 'فتح صندوق العرض'), source: t('Protection system · 05', 'نظام الحماية · 05') },
+  { id: 't09', time: '7:13 PM', text: t('The display case is locked', 'إغلاق صندوق العرض'), source: t('Protection system · 05', 'نظام الحماية · 05') },
+  { id: 't10', time: '7:18 PM', text: t('Nadine leaves the hall corridor', 'نادين تغادر ممر القاعة'), source: t('Cameras · 04', 'الكاميرات · 04') },
+  { id: 't11', time: '7:20 PM', text: t('Maintenance mode ended', 'إنهاء وضع الصيانة'), source: t('Protection system · 05', 'نظام الحماية · 05') },
+  { id: 't12', time: '7:46 PM', text: t('Nadine leaves the museum', 'نادين تغادر المتحف'), source: t('Entry log · 03', 'سجل الدخول · 03') },
+  { id: 't13', time: '7:54 PM', text: t('Adel leaves the restoration-room corridor with his bag', 'عادل يخرج من ممر غرفة الترميم حاملًا حقيبته'), source: t('Cameras · 04', 'الكاميرات · 04') },
+  { id: 't14', time: '8:02 PM', text: t('Adel leaves the museum', 'عادل يغادر المتحف'), source: t('Cameras · 04 · Entry log · 03', 'الكاميرات · 04 · سجل الدخول · 03') },
+  { id: 't15', time: '8:30 PM', text: t('Karim ends his shift', 'كريم ينهي نوبة عمله'), source: t('Entry log · 03', 'سجل الدخول · 03') },
+  { id: 't16', time: '8:15 AM', text: t('The theft is discovered (next morning)', 'اكتشاف اختفاء الجوهرة (صباح اليوم التالي)'), source: t('Discovery report · 01', 'تقرير الاكتشاف · 01') },
+];
+
+export const QUESTIONS: Question[] = [
+  {
+    id: 'q1',
+    text: t('Did the theft happen during the night, or during working hours?', 'هل حدثت السرقة أثناء الليل أم أثناء فترة العمل؟'),
+    hint: t('When was the case last opened, according to the protection system? And when was the jewel last seen?', 'متى فُتح الصندوق آخر مرة حسب نظام الحماية؟ ومتى شوهدت الجوهرة آخر مرة؟'),
+    options: [t('During the night, after midnight', 'أثناء الليل، بعد منتصف الليل'), t('In the evening, during working hours', 'مساءً، أثناء فترة العمل'), t('In the morning, just before 8:15', 'صباحًا، قبل 8:15 مباشرة'), t('It cannot be known', 'لا يمكن معرفة ذلك')],
+    answer: 1,
+  },
+  {
+    id: 'q2',
+    text: t('Why did the case alarm not go off?', 'لماذا لم يعمل إنذار صندوق العرض؟'),
+    hint: t('Read the technical information in the protection system report.', 'اقرأ المعلومات الفنية في تقرير نظام الحماية.'),
+    options: [t('There was a power cut', 'حدث انقطاع في الكهرباء'), t('Someone hacked the system', 'تم اختراق النظام'), t('The case was opened in maintenance mode', 'فُتح الصندوق في وضع الصيانة'), t('The glass was cut without touching the lock', 'قُطع الزجاج دون لمس القفل')],
+    answer: 2,
+  },
+  {
+    id: 'q3',
+    text: t('Whose account was the maintenance permit linked to?', 'من الشخص الذي ارتبط به تصريح الصيانة؟'),
+    hint: t('The protection system names the account that was used.', 'تقرير نظام الحماية يذكر الحساب الذي استُخدم.'),
+    options: [t('Sameh Nader', 'سامح نادر'), t('Karim Fouad', 'كريم فؤاد'), t('Nadine Sherif', 'نادين شريف'), t('Adel Roshdy', 'عادل رشدي')],
+    answer: 3,
+  },
+  {
+    id: 'q4',
+    text: t('Who lied about when they left?', 'من الشخص الذي كذب بشأن موعد مغادرته؟'),
+    hint: t('Compare each statement with the entry log and the cameras.', 'قارن كل تصريح بسجل الدخول والكاميرات.'),
+    options: [t('Laila Mansour', 'ليلى منصور'), t('Adel Roshdy', 'عادل رشدي'), t('Sameh Nader', 'سامح نادر'), t('Karim Fouad', 'كريم فؤاد')],
+    answer: 1,
+  },
+  {
+    id: 'q5',
+    text: t('What links the blue powder to the display base?', 'ما العلاقة بين المسحوق الأزرق وآثار قاعدة العرض؟'),
+    hint: t('Where is blue powder listed among the tools?', 'أين يُذكر المسحوق الأزرق ضمن الأدوات؟'),
+    options: [t('It is cleaning dust from the hall', 'إنه غبار تنظيف من القاعة'), t('It comes from the restoration tools used on the base', 'مصدره أدوات الترميم التي استُخدمت على القاعدة'), t('It fell from the jewel itself', 'سقط من الجوهرة نفسها'), t('It was on the visitors\' shoes', 'كان على أحذية الزوار')],
+    answer: 1,
+  },
+  {
+    id: 'q6',
+    text: t('Why are there display-base fibres inside the tool bag?', 'لماذا توجد ألياف من قماش العرض داخل حقيبة الأدوات؟'),
+    hint: t('Think about what touched the cushion and then went into the bag.', 'فكّر فيما لامس الوسادة ثم دخل الحقيبة.'),
+    options: [t('The bag was stored in the hall', 'الحقيبة كانت مخزّنة في القاعة'), t('Something taken from the cushion was carried in the bag', 'شيء أُخذ من الوسادة حُمل داخل الحقيبة'), t('The fabric is sold with the bag', 'القماش يُباع مع الحقيبة'), t('The cleaner dropped them there', 'عامل النظافة أسقطها هناك')],
+    answer: 1,
+  },
+  {
+    id: 'q7',
+    text: t('What proves that the stone in the restoration drawer is not the original?', 'ما الدليل الذي يثبت أن الحجر الموجود في درج الترميم ليس الجوهرة الأصلية؟'),
+    hint: t('Look at what the documentation photo shows.', 'انظر إلى ما تُظهره صورة التوثيق.'),
+    options: [t('Its colour is lighter', 'لونه أفتح'), t('It is heavier', 'وزنه أثقل'), t('It lacks the distinctive mark on the back shown in the documentation photo', 'لا يحمل العلامة الخلفية المميزة التي تظهر في صورة التوثيق'), t('It has no gold setting', 'لا يحمل إطارًا ذهبيًا')],
+    answer: 2,
+  },
+  {
+    id: 'q8',
+    text: t('How did the jewel leave the museum without being found at the gate?', 'كيف خرجت الجوهرة من المتحف دون اكتشافها عند البوابة؟'),
+    hint: t('What was carried out through the gate, and was it searched?', 'ما الذي خرج عبر البوابة، وهل تم تفتيشه؟'),
+    options: [t('It was posted from the museum', 'أُرسلت بالبريد من المتحف'), t('It was hidden in the padded tool bag, which was not searched', 'أُخفيت في حقيبة الأدوات المبطّنة التي لم تُفتَّش'), t('It is still hidden in the hall', 'ما زالت مخبّأة في القاعة'), t('It was thrown out of a window', 'رُميت من نافذة')],
+    answer: 1,
+  },
+];
+
+export const REPORT: ReportSpec = {
+  title: t('FINAL REPORT', 'التقرير النهائي'),
+  min: 3,
+  evidence: [
+    { id: 'r-permit', label: t('The maintenance permit was linked to Adel\'s account', 'تصريح الصيانة مرتبط بحساب عادل') },
+    { id: 'r-log', label: t('The case was opened at 7:06 PM and closed at 7:13 PM', 'فُتح الصندوق 7:06 م وأُغلق 7:13 م') },
+    { id: 'r-cctv', label: t('Cameras: Adel in and out with his tool bag', 'الكاميرات: عادل يدخل ويخرج بحقيبة أدواته') },
+    { id: 'r-lie', label: t('Adel left at 8:02 PM, not before 6:30', 'عادل خرج 8:02 م وليس قبل 6:30') },
+    { id: 'r-mark', label: t('The tool mark matches his precision screwdriver', 'أثر الأداة يطابق مفكّه الدقيق') },
+    { id: 'r-powder', label: t('The blue powder comes from the restoration tools', 'المسحوق الأزرق مصدره أدوات الترميم') },
+    { id: 'r-fibres', label: t('Display-base fibres inside his bag', 'ألياف قماش القاعدة داخل حقيبته') },
+    { id: 'r-stone', label: t('The replacement stone in the restoration drawer', 'الحجر البديل في درج الترميم') },
+    { id: 'r-transfers', label: t('Unusual transfers in the director\'s account', 'تحويلات غير معتادة في حساب المدير') },
+    { id: 'r-advance', label: t('The head of security asked for an advance', 'مسؤول الأمن طلب سلفة') },
+    { id: 'r-objection', label: t('The archaeologist objected to the display', 'عالمة الآثار اعترضت على العرض') },
+    { id: 'r-pass', label: t('The organiser had a pass to every hall', 'منظمة المعرض تملك تصريحًا لكل القاعات') },
+  ],
+};
+
+export { COVER };

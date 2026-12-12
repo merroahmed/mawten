@@ -99,6 +99,10 @@ export const sfx = {
     tone(60, 0.18, 0.4, 'sine', 0, 40);
     tone(55, 0.2, 0.3, 'sine', 0.22, 38);
   },
+  /** A soft museum chime (glass bell). */
+  chime: () => [1568, 2093, 2637].forEach((f, i) => tone(f, 1.6, 0.025, 'sine', i * 0.11)),
+  /** Wrong answer: a short dull knock. */
+  wrong: () => tone(150, 0.18, 0.12, 'square', 0, 110),
   thunder: () => {
     const c = ac();
     if (!c || !master || muted) return;
@@ -153,4 +157,57 @@ export function stopRain() {
   r.gain.gain.setValueAtTime(r.gain.gain.value, ctx.currentTime);
   r.gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.2);
   setTimeout(() => r.src.stop(), 1400);
+}
+
+// ── Museum ambience: a low hall hum with a slow breathing filter ──
+
+let hum: { nodes: AudioScheduledSourceNode[]; gain: GainNode } | null = null;
+
+export function startHum(level = 0.05) {
+  const c = ac();
+  if (!c || !master || hum) return;
+  const gain = c.createGain();
+  gain.gain.value = 0;
+  gain.gain.linearRampToValueAtTime(level, c.currentTime + 3);
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 420;
+  lp.Q.value = 3;
+  const lfo = c.createOscillator();
+  lfo.frequency.value = 0.07;
+  const depth = c.createGain();
+  depth.gain.value = 160;
+  lfo.connect(depth).connect(lp.frequency);
+  const nodes: AudioScheduledSourceNode[] = [lfo];
+  for (const [f, type] of [[55, 'sawtooth'], [82.4, 'triangle'], [110.3, 'sine']] as [number, OscillatorType][]) {
+    const o = c.createOscillator();
+    o.type = type;
+    o.frequency.value = f;
+    o.connect(lp);
+    nodes.push(o);
+  }
+  const air = c.createBufferSource();
+  air.buffer = noiseBuffer(c, 4, false);
+  air.loop = true;
+  const airF = c.createBiquadFilter();
+  airF.type = 'bandpass';
+  airF.frequency.value = 900;
+  airF.Q.value = 0.4;
+  const airG = c.createGain();
+  airG.gain.value = 0.25;
+  air.connect(airF).connect(airG).connect(lp);
+  nodes.push(air);
+  lp.connect(gain).connect(master);
+  nodes.forEach((n) => n.start());
+  hum = { nodes, gain };
+}
+
+export function stopHum() {
+  if (!hum || !ctx) return;
+  const h = hum;
+  hum = null;
+  h.gain.gain.cancelScheduledValues(ctx.currentTime);
+  h.gain.gain.setValueAtTime(h.gain.gain.value, ctx.currentTime);
+  h.gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.2);
+  setTimeout(() => h.nodes.forEach((n) => n.stop()), 1400);
 }

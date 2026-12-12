@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CaseData } from '../engine/types';
-import { uid, useStore } from '../engine/store';
+import { docOpen, uid, useStore } from '../engine/store';
 import { sfx } from '../engine/sound';
 import { Icon, Modal } from './Controls';
 import { useCropURL } from './Pic';
@@ -13,8 +13,10 @@ const MAX = 2.6;
 /** Opens one document on its own: read, zoom, pan, move to the next, pin to the board. */
 export default function DocViewer({ c, id, onClose, onNavigate }: { c: CaseData; id: string; onClose: () => void; onNavigate: (id: string) => void }) {
   const { L, t, update, progress } = useStore();
-  const doc = c.documents.find((d) => d.id === id)!;
-  const i = c.documents.indexOf(doc);
+  // Sealed documents that have not been requested are left out of the pile.
+  const docs = c.documents.filter((d) => d.id === id || docOpen(d, progress(c.id)));
+  const doc = docs.find((d) => d.id === id)!;
+  const i = docs.indexOf(doc);
   const [zoom, setZoom] = useState(1);
   const scroller = useRef<HTMLDivElement>(null);
   const paper = useCropURL(PAPER.blankSilhouette);
@@ -75,7 +77,7 @@ export default function DocViewer({ c, id, onClose, onNavigate }: { c: CaseData;
   const drag = useRef<{ x: number; y: number; sl: number; st: number } | null>(null);
 
   const goTo = (j: number) => {
-    const d = c.documents[j];
+    const d = docs[j];
     if (!d) return;
     sfx.page();
     onNavigate(d.id);
@@ -144,7 +146,7 @@ export default function DocViewer({ c, id, onClose, onNavigate }: { c: CaseData;
         onPointerLeave={() => (drag.current = null)}
       >
         <div className="viewer-paper" key={id} style={{ zoom, ...(paper ? { borderImageSource: `url(${paper})` } : {}) }}>
-          <DocPage doc={doc} />
+          <DocPage doc={doc} agency={c.agency} />
         </div>
       </div>
 
@@ -152,8 +154,8 @@ export default function DocViewer({ c, id, onClose, onNavigate }: { c: CaseData;
         <button className="btn ghost sm" onClick={() => goTo(i - 1)} disabled={i === 0}>
           <Icon name="prev" size={16} /> {L('Previous', 'السابق')}
         </button>
-        <span className="muted small">{i + 1} / {c.documents.length}</span>
-        <button className="btn ghost sm" onClick={() => goTo(i + 1)} disabled={i === c.documents.length - 1}>
+        <span className="muted small">{i + 1} / {docs.length}</span>
+        <button className="btn ghost sm" onClick={() => goTo(i + 1)} disabled={i === docs.length - 1}>
           {L('Next', 'التالي')} <Icon name="next" size={16} />
         </button>
       </div>

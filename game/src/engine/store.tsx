@@ -153,3 +153,13 @@ export function useStore(): Store {
 }
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
+
+/** A sealed document opens once it has been requested; every other document is always open. */
+export const docOpen = (doc: { id: string; sealed?: unknown }, p: CaseProgress) => !doc.sealed || !!p.requested?.includes(doc.id);
+
+/** Whether the player has done what a sealed document needs before it can be requested. */
+export function sealNeedsMet(doc: { sealed?: { needs: { docs?: string[]; cards?: number } } }, p: CaseProgress) {
+  const n = doc.sealed?.needs;
+  if (!n) return true;
+  return (n.docs ?? []).every((d) => p.opened.includes(d)) && p.cardsRead.length >= (n.cards ?? 0);
+}

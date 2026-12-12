@@ -1,26 +1,35 @@
 import { useEffect, useState } from 'react';
 import type { CaseData } from '../engine/types';
 import { go } from '../engine/router';
-import { useStore } from '../engine/store';
+import { docOpen, sealNeedsMet, useStore } from '../engine/store';
+import type { Tab } from '../engine/router';
+import type { CaseDoc } from '../engine/types';
 import { sfx } from '../engine/sound';
-import { Icon, LangSwitch, SoundButton, type IconName } from '../ui/Controls';
+import { Icon, LangSwitch, Modal, SoundButton, type IconName } from '../ui/Controls';
 import { PicView } from '../ui/Pic';
 import DocViewer from '../ui/DocViewer';
 import InfoCards from './InfoCards';
 import Board from './Board';
 import Suspects from './Suspects';
-
-type Tab = 'file' | 'cards' | 'board' | 'suspects';
+import Timeline from './Timeline';
+import Questions from './Questions';
 
 export default function Investigation({ c, tab }: { c: CaseData; tab: Tab }) {
   const { L, t, progress } = useStore();
   const p = progress(c.id);
   const [openDoc, setOpenDoc] = useState<string | null>(null);
+  // A document left open does not follow the player to another tab.
+  useEffect(() => {
+    setOpenDoc(null);
+  }, [tab]);
 
+  const answered = c.questions?.filter((q) => p.answers?.[q.id]?.ok).length ?? 0;
   const tabs: { id: Tab; icon: IconName; label: string; badge?: string }[] = [
     { id: 'file', icon: 'file', label: L('Case file', 'ملف القضية'), badge: `${p.opened.length}/${c.documents.length}` },
-    { id: 'cards', icon: 'cards', label: L('Info cards', 'كروت المعلومات'), badge: `${p.cardsRead.length}/${c.infoCards.length}` },
+    { id: 'cards', icon: 'cards', label: c.cardsPage ? t(c.cardsPage.tab) : L('Info cards', 'كروت المعلومات'), badge: `${p.cardsRead.length}/${c.infoCards.length}` },
     { id: 'board', icon: 'board', label: L('Board', 'سبورة التحقيق'), badge: p.board.items.length ? String(p.board.items.length) : undefined },
+    ...(c.timeline ? [{ id: 'timeline' as Tab, icon: 'clock' as IconName, label: L('Timeline', 'خط الأحداث') }] : []),
+    ...(c.questions ? [{ id: 'questions' as Tab, icon: 'search' as IconName, label: L('Questions', 'أسئلة التحقيق'), badge: `${answered}/${c.questions.length}` }] : []),
     { id: 'suspects', icon: 'suspects', label: L('Suspects', 'المشتبه فيهم') },
   ];
 
@@ -65,6 +74,8 @@ export default function Investigation({ c, tab }: { c: CaseData; tab: Tab }) {
         {tab === 'cards' && <InfoCards c={c} />}
         {tab === 'board' && <Board c={c} onOpenDoc={setOpenDoc} />}
         {tab === 'suspects' && <Suspects c={c} onOpenDoc={setOpenDoc} />}
+        {tab === 'timeline' && c.timeline && <Timeline c={c} />}
+        {tab === 'questions' && c.questions && <Questions c={c} onOpenDoc={setOpenDoc} />}
       </main>
 
       {openDoc && <DocViewer c={c} id={openDoc} onNavigate={setOpenDoc} onClose={() => setOpenDoc(null)} />}
@@ -76,13 +87,13 @@ function CaseFile({ c, onOpen }: { c: CaseData; onOpen: (id: string) => void }) 
   const { L, t, progress } = useStore();
   const p = progress(c.id);
   const [fresh, setFresh] = useState(false);
+  const [seal, setSeal] = useState<CaseDoc | null>(null);
   useEffect(() => {
     // First visit after the story: doc 01 lands on the desk.
     if (!p.opened.length) setFresh(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const all = p.opened.length === c.documents.length;
-  const victim = c.board.find((b) => b.id === 'p-victim');
 
   return (
     <div className="casefile">
@@ -95,6 +106,25 @@ function CaseFile({ c, onOpen }: { c: CaseData; onOpen: (id: string) => void }) 
                 .filter((d) => d.group === gi)
                 .map((d, i) => {
                   const read = p.opened.includes(d.id);
+                  if (!docOpen(d, p))
+                    return (
+                      <button
+                        key={d.id}
+                        className={`thumb sealed ${sealNeedsMet(d, p) ? 'ready' : ''}`}
+                        style={{ '--r': `${((i * 37) % 7) - 3}deg` } as React.CSSProperties}
+                        onClick={() => {
+                          sfx.click();
+                          setSeal(d);
+                        }}
+                        aria-label={`${d.number} — ${t(d.title)} (${L('sealed', 'مختوم')})`}
+                      >
+                        <span className="thumb-paper"><PicView pic={d.thumb} fit="cover" /></span>
+                        <span className="thumb-num">{d.number}</span>
+                        <span className="thumb-title">{t(d.title)}</span>
+                        <span className="thumb-lock"><Icon name="lock" size={22} /></span>
+                        <span className="thumb-tag">{sealNeedsMet(d, p) ? L('Ready to request', 'جاهز للطلب') : L('Sealed', 'مختوم')}</span>
+                      </button>
+                    );
                   return (
                     <button
                       key={d.id}
@@ -123,20 +153,21 @@ function CaseFile({ c, onOpen }: { c: CaseData; onOpen: (id: string) => void }) 
 
       <section className="desk-brief">
         <div className="brief-photo">
-          {victim?.pic && <PicView pic={victim.pic} fit="cover" focus="50% 20%" />}
+          {c.brief.pic && <PicView pic={c.brief.pic} fit="cover" focus="50% 30%" />}
           <span className="pin" />
-          <span className="brief-caption">{L('Alexander Black · 58', 'ألكسندر بلاك · 58')}</span>
+          <span className="brief-caption">{t(c.brief.caption)}</span>
         </div>
         <div className="brief-text">
           <p className="eyebrow">{L('Your orders, Detective', 'مهمتك أيها المحقق')}</p>
-          <h2>{L('Who killed Alexander Black — and how?', 'من قتل ألكسندر بلاك — وكيف؟')}</h2>
+          <h2>{t(c.brief.question)}</h2>
           <ol className="checklist">
-            <li className={p.opened.length ? 'ok' : ''}>{L('Read the incident report and the victim\'s profile.', 'اقرأ تقرير البلاغ وملف الضحية.')}</li>
-            <li className={['d03', 'd04', 'd05', 'd06'].every((x) => p.opened.includes(x)) ? 'ok' : ''}>{L('Study the scene, the body and the evidence.', 'افحص مسرح الجريمة والجثة والأدلة.')}</li>
-            <li className={['d07', 'd08', 'd09', 'd10', 'd11', 'd12'].every((x) => p.opened.includes(x)) ? 'ok' : ''}>{L('Question the five suspects and the staff.', 'استجوب المشتبه فيهم الخمسة والطاقم.')}</li>
-            <li className={['d13', 'd14', 'd15', 'd16'].every((x) => p.opened.includes(x)) ? 'ok' : ''}>{L('Check every story against the records.', 'طابق كل رواية مع السجلات.')}</li>
-            <li className={p.board.links.length >= 3 ? 'ok' : ''}>{L('Connect the clues on the board.', 'اربط الخيوط على السبورة.')}</li>
-            <li className={p.last ? 'ok' : ''}>{L('Name the killer.', 'سمِّ القاتل.')}</li>
+            {c.brief.steps.map((st, i) => {
+              const ok =
+                (st.docs ? st.docs.every((x) => p.opened.includes(x)) : true) &&
+                (st.links ? p.board.links.length >= st.links : true) &&
+                (st.done === 'accused' ? !!p.last : st.done === 'timeline' ? (p.timelineChecks ?? 0) > 0 : st.done === 'questions' ? (c.questions ?? []).every((q) => p.answers?.[q.id]?.ok) : true);
+              return <li key={i} className={ok ? 'ok' : ''}>{t(st.text)}</li>;
+            })}
           </ol>
           <div className="brief-progress">
             <span style={{ width: `${(p.opened.length / c.documents.length) * 100}%` }} />
@@ -155,6 +186,49 @@ function CaseFile({ c, onOpen }: { c: CaseData; onOpen: (id: string) => void }) 
           </div>
         </div>
       </section>
+      {seal && <SealModal c={c} doc={seal} onClose={() => setSeal(null)} onOpen={(id) => { setSeal(null); onOpen(id); }} />}
     </div>
+  );
+}
+
+/** Asking for a sealed document (the lab report). */
+function SealModal({ c, doc, onClose, onOpen }: { c: CaseData; doc: CaseDoc; onClose: () => void; onOpen: (id: string) => void }) {
+  const { L, t, progress, update } = useStore();
+  const p = progress(c.id);
+  const ready = sealNeedsMet(doc, p);
+  const needs = doc.sealed!.needs;
+  const [sending, setSending] = useState(false);
+  const request = () => {
+    setSending(true);
+    sfx.stamp();
+    setTimeout(() => {
+      sfx.unlock();
+      update(c.id, (x) => ({ ...x, requested: [...new Set([...(x.requested ?? []), doc.id])] }));
+      onOpen(doc.id);
+    }, 1300);
+  };
+  return (
+    <Modal onClose={onClose} className="confirm seal-modal" label={t(doc.title)}>
+      <p className="eyebrow">{doc.number} · {L('Sealed', 'مختوم')}</p>
+      <h3>{t(doc.title)}</h3>
+      <p>{t(doc.sealed!.why)}</p>
+      <ul className="seal-needs">
+        {(needs.docs ?? []).map((id) => {
+          const d = c.documents.find((x) => x.id === id)!;
+          return <li key={id} className={p.opened.includes(id) ? 'ok' : ''}><Icon name={p.opened.includes(id) ? 'check' : 'file'} size={16} /> {L('Read', 'اقرأ')} {d.number} — {t(d.title)}</li>;
+        })}
+        {needs.cards ? (
+          <li className={p.cardsRead.length >= needs.cards ? 'ok' : ''}>
+            <Icon name={p.cardsRead.length >= needs.cards ? 'check' : 'cards'} size={16} /> {L(`Examine at least ${needs.cards} evidence cards`, `افحص ${needs.cards} من كروت الأدلة على الأقل`)} ({Math.min(p.cardsRead.length, needs.cards)}/{needs.cards})
+          </li>
+        ) : null}
+      </ul>
+      <div className="row end">
+        <button className="btn ghost" onClick={onClose}>{L('Not yet', 'ليس الآن')}</button>
+        <button className="btn gold" disabled={!ready || sending} onClick={request}>
+          {sending ? <span className="loader sm" /> : <Icon name="search" size={18} />} {t(doc.sealed!.request)}
+        </button>
+      </div>
+    </Modal>
   );
 }

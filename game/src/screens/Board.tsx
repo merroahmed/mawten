@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { BoardItem, BoardLink, BoardSource, BoardState, CaseData } from '../engine/types';
-import { emptyBoard, uid, useStore } from '../engine/store';
+import { docOpen, emptyBoard, uid, useStore } from '../engine/store';
 import { sfx } from '../engine/sound';
 import { Icon, Modal, type IconName } from '../ui/Controls';
 import { PicView } from '../ui/Pic';
@@ -313,7 +313,7 @@ export default function Board({ c, onOpenDoc }: { c: CaseData; onOpenDoc: (id: s
               <h4><Icon name={g.icon} size={16} /> {g.label}</h4>
               <div className={`tray-items k-${g.kind}`}>
                 {g.kind === 'doc'
-                  ? c.documents.map((d) => {
+                  ? c.documents.filter((d) => docOpen(d, progress(c.id))).map((d) => {
                       const ref = `doc:${d.id}`;
                       return (
                         <button key={ref} className={`tray-item doc ${onBoard.has(ref) ? 'used' : ''}`} onPointerDown={(e) => trayDown(e, ref)} onKeyDown={(e) => e.key === 'Enter' && addItem(ref)}>

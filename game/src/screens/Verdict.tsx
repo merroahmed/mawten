@@ -4,6 +4,8 @@ import { go } from '../engine/router';
 import { useStore } from '../engine/store';
 import { sfx } from '../engine/sound';
 import { score } from '../engine/scoring';
+import { useSolution } from '../engine/solution';
+import type { Solution } from '../engine/types';
 import { CASES } from '../cases';
 import { Icon, LangSwitch, Stars } from '../ui/Controls';
 import { PicView } from '../ui/Pic';
@@ -14,6 +16,7 @@ export default function Verdict({ c }: { c: CaseData }) {
   const p = progress(c.id);
   const last = p.last;
   const [phase, setPhase] = useState(0);
+  const sol = useSolution(c, !!last);
 
   useEffect(() => {
     if (!last) {
@@ -30,10 +33,12 @@ export default function Verdict({ c }: { c: CaseData }) {
   }, [last, c.id]);
 
   if (!last) return null;
+  if (!sol) return <div className="loading-screen"><span className="loader" /></div>;
   const accused = c.suspects.find((s) => s.id === last.accused)!;
-  const killer = c.suspects.find((s) => s.id === c.solution.killer)!;
-  const s = score(c, p, last.correct, last.attempt);
-  const sol = c.solution;
+  const killer = c.suspects.find((s) => s.id === sol.killer)!;
+  const report = last.evidence ? { evidence: last.evidence, text: last.text ?? '' } : undefined;
+  const s = score(c, p, last.correct, last.attempt, sol, report);
+  const fill = (x: { en: string; ar: string }) => ({ en: x.en.replace('{name}', accused.name.en), ar: x.ar.replace('{name}', accused.name.ar) });
   const next = CASES[CASES.findIndex((x) => x.id === c.id) + 1];
   const docNo = (id: string) => c.documents.find((d) => d.id === id)?.number ?? '';
 
@@ -58,18 +63,18 @@ export default function Verdict({ c }: { c: CaseData }) {
           {last.correct ? L('Congratulations, Detective', 'تهانينا أيها المحقق') : L('The accusation is wrong', 'الاتهام غير صحيح')}
         </h1>
         <p className="verdict-line">
-          {last.correct
-            ? L(`${accused.name.en} killed Alexander Black. You have solved the case.`, `${accused.name.ar} هو من قتل ألكسندر بلاك. لقد نجحت في حل القضية.`)
-            : L(`${accused.name.en} did not kill Alexander Black. The killer is still free.`, `${accused.name.ar} لم يقتل ألكسندر بلاك. القاتل ما زال طليقًا.`)}
+          {t(fill(last.correct ? c.accuse.right : c.accuse.wrong))}
         </p>
       </section>
 
       <div className="verdict-body">
+        {last.correct && sol.reveal && <Reveal sol={sol} />}
+
         {!last.correct && (
           <section className="v-card killer-reveal">
             <div className="kr-photo"><PicView pic={killer.portrait} fit="cover" focus={killer.focus} /></div>
             <div>
-              <p className="eyebrow">{L('The real killer', 'القاتل الحقيقي')}</p>
+              <p className="eyebrow">{c.report ? L('The real culprit', 'الجاني الحقيقي') : L('The real killer', 'القاتل الحقيقي')}</p>
               <h2>{t(killer.name)}</h2>
               <p className="muted">{t(killer.role)}</p>
             </div>
@@ -79,11 +84,12 @@ export default function Verdict({ c }: { c: CaseData }) {
         <section className="v-card score-card">
           <div className="score-main">
             <span className="score-num">{s.total}</span>
-            <span className="muted">/ 1000</span>
+            <span className="muted">/ {s.max}</span>
           </div>
           <div>
             <Stars n={s.stars} />
             <p className="rank">{t(s.rank)}</p>
+            {last.correct && sol.badge && <p className="badge"><Icon name="star" size={16} /> {t(sol.badge)}</p>}
             <p className="muted small">{L('Attempt', 'المحاولة')} {last.attempt}</p>
           </div>
           <ul className="score-lines">
@@ -103,6 +109,8 @@ export default function Verdict({ c }: { c: CaseData }) {
           )}
         </section>
 
+        {report && <ReportReview c={c} sol={sol} picked={report.evidence} text={report.text} correct={last.correct} />}
+
         <section className="v-card">
           <h2>{L('How the crime was committed', 'كيف ارتُكبت الجريمة')}</h2>
           <ol className="how-list">
@@ -111,7 +119,7 @@ export default function Verdict({ c }: { c: CaseData }) {
         </section>
 
         <section className="v-card">
-          <h2>{last.correct ? L('The evidence that proved it', 'الأدلة التي أثبتت ذلك') : L('The evidence that pointed to the killer', 'الأدلة التي كانت تشير إلى القاتل')}</h2>
+          <h2>{last.correct ? L('The evidence that proved it', 'الأدلة التي أثبتت ذلك') : c.report ? L('The evidence that pointed to the culprit', 'الأدلة التي كانت تشير إلى الجاني') : L('The evidence that pointed to the killer', 'الأدلة التي كانت تشير إلى القاتل')}</h2>
           <ul className="proof-list">
             {sol.proof.map((x, i) => (
               <li key={i}><span className="doc-ref">{L('Doc', 'مستند')} {docNo(x.doc)}</span>{t(x.text)}</li>
@@ -133,7 +141,7 @@ export default function Verdict({ c }: { c: CaseData }) {
 
         {!last.correct && (
           <section className="v-card">
-            <h2>{L(`Why ${accused.name.en} is not the killer`, `لماذا ${accused.name.ar} ليس القاتل`)}</h2>
+            <h2>{c.report ? L(`Why ${accused.name.en} is innocent`, `لماذا ${accused.name.ar} بريء`) : L(`Why ${accused.name.en} is not the killer`, `لماذا ${accused.name.ar} ليس القاتل`)}</h2>
             <p>{t(sol.innocence[accused.id])}</p>
           </section>
         )}
@@ -179,5 +187,59 @@ export default function Verdict({ c }: { c: CaseData }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** The closing scene: the truth, line by line, and the case stamped closed. */
+function Reveal({ sol }: { sol: Solution }) {
+  const { L, t } = useStore();
+  const lines = sol.reveal!;
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (n >= lines.length) {
+      sfx.stamp();
+      return;
+    }
+    const id = setTimeout(() => setN((x) => x + 1), n === 0 ? 900 : 2600);
+    return () => clearTimeout(id);
+  }, [n, lines.length]);
+  return (
+    <section className="v-card reveal-scene" onClick={() => setN(lines.length)}>
+      <p className="eyebrow">{L('The truth', 'الحقيقة')}</p>
+      {lines.map((x, i) => (
+        <p key={i} className={`reveal-line ${i < n ? 'on' : ''}`}>{t(x)}</p>
+      ))}
+      <span className={`stamp case-closed ${n >= lines.length ? 'on' : ''}`}>CASE CLOSED · {L('Case closed', 'أُغلقت القضية')}</span>
+    </section>
+  );
+}
+
+/** What the player cited in the final report, checked against the key evidence. */
+function ReportReview({ c, sol, picked, text, correct }: { c: CaseData; sol: Solution; picked: string[]; text: string; correct: boolean }) {
+  const { L, t } = useStore();
+  const key = sol.keyEvidence ?? [];
+  const label = (id: string) => t(c.report?.evidence.find((e) => e.id === id)?.label);
+  const missed = key.filter((k) => !picked.includes(k));
+  return (
+    <section className="v-card">
+      <h2>{L('Your final report', 'تقريرك النهائي')}</h2>
+      <ul className="report-check">
+        {picked.map((id) => (
+          <li key={id} className={key.includes(id) ? 'ok' : 'bad'}>
+            <Icon name={key.includes(id) ? 'check' : 'close'} size={16} /> {label(id)}
+          </li>
+        ))}
+      </ul>
+      {missed.length > 0 && (
+        <>
+          <p className="muted small">{L('Evidence you could also have cited:', 'أدلة كان يمكنك ذكرها أيضًا:')}</p>
+          <ul className="report-check missed">
+            {missed.map((id) => <li key={id}><Icon name="pin" size={16} /> {label(id)}</li>)}
+          </ul>
+        </>
+      )}
+      {text && <blockquote className="report-text">{text}</blockquote>}
+      {!correct && <p className="muted small">{L('Evidence and explanation only count when the accused is the right person.', 'الأدلة والتفسير لا تُحتسب إلا إذا كان المتهم هو الشخص الصحيح.')}</p>}
+    </section>
   );
 }

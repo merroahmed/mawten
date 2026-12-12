@@ -45,6 +45,7 @@ export type Block =
   | { type: 'handwritten'; text: T }
   | { type: 'stamp'; text: T; tone?: 'red' | 'blue' }
   | { type: 'note'; text: T }
+  | { type: 'cctv'; cam: string; date?: string; time: string; place: T; text: T; pic: Pic }
   | { type: 'plan' }
   | { type: 'divider' };
 
@@ -61,6 +62,8 @@ export interface CaseDoc {
   /** A portrait shown at the top of the page (suspect / victim files). */
   portrait?: Img;
   classified?: boolean;
+  /** A document the player has to ask for (a lab report): sealed until the needs are met and it is requested. */
+  sealed?: { needs: { docs?: string[]; cards?: number }; request: T; why: T };
   blocks: Block[];
 }
 
@@ -96,6 +99,50 @@ export interface InfoCard {
   body: T[];
   /** Which ticket of the info-card sheet to use (0–3). */
   ticket: number;
+  /** Optional code printed on the card (E-01…) and a photograph. */
+  code?: string;
+  pic?: Pic;
+}
+
+/** One event of the timeline the player puts in order. */
+export interface TimelineEvent {
+  id: string;
+  time: string;
+  text: T;
+  /** Where the player can find the time (shown as a hint). */
+  source: T;
+}
+
+/** A guided question; the answer is a fact found in the file, not the solution. */
+export interface Question {
+  id: string;
+  text: T;
+  hint: T;
+  options: T[];
+  answer: number;
+}
+
+/** A part of the score. Points are earned in proportion. */
+export type RubricPart =
+  | { kind: 'docs'; ids: string[]; pts: number }
+  | { kind: 'cards'; pts: number }
+  | { kind: 'question'; id: string; pts: number }
+  | { kind: 'timeline'; pts: number }
+  | { kind: 'accused'; pts: number }
+  | { kind: 'evidence'; pts: number }
+  | { kind: 'explanation'; pts: number };
+
+export interface Rubric {
+  lines: { label: T; parts: RubricPart[] }[];
+  /** From the highest: the first rank whose minimum (in % of the total) is reached. */
+  ranks: { min: number; label: T; stars: number }[];
+}
+
+/** The final report: evidence the player may cite. Which ones are right is in the solution. */
+export interface ReportSpec {
+  title: T;
+  min: number;
+  evidence: { id: string; label: T }[];
 }
 
 export interface Solution {
@@ -110,6 +157,12 @@ export interface Solution {
   innocence: Record<string, T>;
   /** Contradictions the detective should have noticed. */
   contradictions: T[];
+  /** Final report: the evidence that really proves it, and the ideas a good explanation names. */
+  keyEvidence?: string[];
+  keywords?: string[][];
+  /** Cinematic lines shown when the case is solved, and what the player earns. */
+  reveal?: T[];
+  badge?: T;
 }
 
 export interface CaseData {
@@ -126,7 +179,20 @@ export interface CaseData {
   infoCards: InfoCard[];
   suspects: Suspect[];
   board: BoardSource[];
-  solution: Solution;
+  /** The solution is its own chunk, loaded only when the player accuses. */
+  loadSolution: () => Promise<Solution>;
+  /** The office whose papers these are. */
+  agency: { name: T; unit: T; ref: string };
+  /** The desk brief next to the documents. */
+  brief: { pic?: Pic; caption: T; question: T; steps: { text: T; docs?: string[]; links?: number; done?: 'accused' | 'timeline' | 'questions' }[] };
+  /** The accusation question, and what the verdict says ({name} = the accused). */
+  accuse: { question: T; right: T; wrong: T };
+  cardsPage?: { tab: T; eyebrow: T; title: T; intro: T };
+  ambience?: 'storm' | 'museum';
+  timeline?: TimelineEvent[];
+  questions?: Question[];
+  rubric?: Rubric;
+  report?: ReportSpec;
   /** Id this game reports to the MAWTEN site. */
   siteGameId?: string;
 }
@@ -172,6 +238,9 @@ export interface CaseResult {
   accused: string;
   correct: boolean;
   score: number;
+  max?: number;
+  evidence?: string[];
+  text?: string;
   stars: number;
   attempt: number;
   at: number;
@@ -186,6 +255,12 @@ export interface CaseProgress {
   solved: boolean;
   best?: number;
   last?: CaseResult;
+  /** Ids of events in the order the player put them. */
+  timeline?: string[];
+  timelineChecks?: number;
+  answers?: Record<string, { pick: number; tries: number; ok: boolean; hint?: boolean }>;
+  /** Sealed documents the player has requested. */
+  requested?: string[];
 }
 
 export interface SaveData {

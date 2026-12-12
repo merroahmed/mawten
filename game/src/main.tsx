@@ -9,6 +9,7 @@ import './styles/case.css';
 import './styles/paper.css';
 import './styles/board.css';
 import './styles/verdict.css';
+import './styles/level2.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

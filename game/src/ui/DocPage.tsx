@@ -1,10 +1,10 @@
-import type { Block, CaseDoc } from '../engine/types';
+import type { Block, CaseData, CaseDoc } from '../engine/types';
 import { useStore } from '../engine/store';
 import { PicView } from './Pic';
 import FloorPlan from './FloorPlan';
 
 /** One document drawn as a police paper. */
-export default function DocPage({ doc }: { doc: CaseDoc }) {
+export default function DocPage({ doc, agency }: { doc: CaseDoc; agency: CaseData['agency'] }) {
   const { L, t } = useStore();
   return (
     <article className="paper-doc">
@@ -13,8 +13,8 @@ export default function DocPage({ doc }: { doc: CaseDoc }) {
           <svg viewBox="0 0 40 46"><path d="M20 2l16 6v14c0 11-7 18-16 22C11 40 4 33 4 22V8z" /><path d="M20 10l3 7 7 .5-5.5 4.6 1.8 7.4L20 25.6l-6.3 3.9 1.8-7.4L10 17.5l7-.5z" /></svg>
         </span>
         <div>
-          <b>{L('Ravensmoor Constabulary', 'شرطة رافنزمور')}</b>
-          <span>{L('Criminal Investigation Department', 'إدارة المباحث الجنائية')}</span>
+          <b>{t(agency.name)}</b>
+          <span>{t(agency.unit)}</span>
         </div>
         <span className="doc-no">№ {doc.number}</span>
       </header>
@@ -35,7 +35,7 @@ export default function DocPage({ doc }: { doc: CaseDoc }) {
         <BlockView key={i} b={b} />
       ))}
       <footer className="doc-foot">
-        <span>RCID-1213 · {t(doc.title)}</span>
+        <span>{agency.ref} · {t(doc.title)}</span>
         <span>{L('Page', 'صفحة')} {doc.number}</span>
       </footer>
     </article>
@@ -137,6 +137,21 @@ function BlockView({ b }: { b: Block }) {
       return <p className="margin-note">{t(b.text)}</p>;
     case 'stamp':
       return <div className="stamp-row"><span className={`stamp ${b.tone === 'blue' ? 'blue' : ''}`}>{t(b.text)}</span></div>;
+    case 'cctv':
+      return (
+        <figure className="cctv">
+          <div className="cctv-screen">
+            <PicView pic={b.pic} fit="cover" />
+            <span className="cctv-scan" aria-hidden />
+            <span className="cctv-cam" dir="ltr"><i /> {b.cam} · REC</span>
+            <span className="cctv-time" dir="ltr">{b.date ? `${b.date} ` : ''}{b.time}</span>
+          </div>
+          <figcaption>
+            <b dir="ltr">{b.cam}</b> · <bdi dir="ltr">{b.time}</bdi> · {t(b.place)}
+            <span>{t(b.text)}</span>
+          </figcaption>
+        </figure>
+      );
     case 'plan':
       return <FloorPlan />;
     case 'divider':
