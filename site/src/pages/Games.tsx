@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { api, type Bi, type User } from '../lib/api';
 import { sfx } from '../lib/sound';
+import { asset } from '../lib/asset';
+
+/** The picture on each game icon, by game id. */
+const GAME_ART: Record<string, string> = { default: asset('media/games/detective.webp') };
 
 interface Game {
   id: string;
@@ -62,33 +65,15 @@ export default function Games() {
         <h1>{L('Games', 'الألعاب')}</h1>
         <p className="lead">{L('Games that train how you think. More are on the way.', 'ألعاب بتدرّب طريقة تفكيرك. وفيه ألعاب تانية جاية.')}</p>
       </header>
-      <div className="games-grid">
+      {/* Only the game icons: tap one to play. */}
+      <div className="game-icons">
         {games.map((g) => (
-          <article key={g.id} className="game-card glass">
-            <div className="game-art" aria-hidden><span>🕵️</span></div>
-            <div className="game-body">
-              <h2>{t(g.title)}</h2>
-              <p>{t(g.desc)}</p>
-              <div className="tags">{(lang === 'ar' ? g.skills.ar : g.skills.en).map((s) => <span key={s} className="tag">{s}</span>)}</div>
-              {g.result && (
-                <p className="game-result">
-                  {L('Best score', 'أعلى نتيجة')}: <b>{g.result.bestScore}/100</b> · {'★'.repeat(g.result.stars)}{'☆'.repeat(3 - g.result.stars)}
-                </p>
-              )}
-              <div className="row">
-                <button className="btn gold" onClick={() => { sfx.open(); setPlaying(g); }}>{g.result ? L('Play again', 'العب تاني') : L('Play', 'العب')}</button>
-                {g.result && <Link className="btn ghost" to="/app/achievements">{L('Certificate', 'الشهادة')}</Link>}
-              </div>
-            </div>
-          </article>
+          <button key={g.id} className="game-icon" onClick={() => { sfx.open(); setPlaying(g); }} aria-label={L("Play ", "العب ")+t(g.title)}>
+            <span className="game-icon-art"><img src={GAME_ART[g.id] || GAME_ART.default} alt="" loading="lazy" /></span>
+            <span className="game-icon-name">{t(g.title)}</span>
+            {g.result && <span className="game-icon-stars" aria-label={L("Stars", "نجوم")}>{"★".repeat(g.result.stars)}{"☆".repeat(3 - g.result.stars)}</span>}
+          </button>
         ))}
-        <article className="game-card glass soon">
-          <div className="game-art" aria-hidden><span>🧩</span></div>
-          <div className="game-body">
-            <h2>{L('Next case', 'القضية الجاية')}</h2>
-            <p className="muted">{L('New games will appear here when they are added.', 'الألعاب الجديدة هتظهر هنا لما تتضاف.')}</p>
-          </div>
-        </article>
       </div>
     </div>
   );
