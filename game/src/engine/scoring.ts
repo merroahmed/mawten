@@ -24,6 +24,8 @@ export interface Score {
 export interface Report {
   evidence: string[];
   text: string;
+  /** Final challenge answers (a case with CaseData.finale). */
+  finale?: Record<string, string[]>;
 }
 
 export function score(c: CaseData, p: CaseProgress, correct: boolean, attempt: number, sol?: Solution, report?: Report): Score {
@@ -80,6 +82,20 @@ function rubricScore(c: CaseData, p: CaseProgress, correct: boolean, sol?: Solut
         const hits = report.evidence.filter((e) => sol.keyEvidence!.includes(e)).length;
         const misses = report.evidence.length - hits;
         return clamp01((hits - misses) / Math.min(4, sol.keyEvidence.length)) * x.pts;
+      }
+      case 'puzzle': {
+        const z = p.puzzles?.[x.id];
+        if (!z?.done) return 0;
+        const k = z.tries <= 2 ? 1 : z.tries <= 5 ? 0.75 : 0.5;
+        return Math.max(0.5, k - 0.1 * (z.hints ?? 0)) * x.pts;
+      }
+      case 'finale': {
+        const want = sol?.finale?.[x.id];
+        const got = report?.finale?.[x.id] ?? [];
+        if (!want?.length || !got.length) return 0;
+        const hits = got.filter((g) => want.includes(g)).length;
+        const misses = got.length - hits;
+        return clamp01((hits - misses) / Math.min(4, want.length)) * x.pts;
       }
       case 'explanation': {
         if (!correct || !sol?.keywords?.length || !report) return 0;

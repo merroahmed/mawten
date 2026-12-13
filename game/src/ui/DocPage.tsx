@@ -2,9 +2,13 @@ import type { Block, CaseData, CaseDoc } from '../engine/types';
 import { useStore } from '../engine/store';
 import { PicView } from './Pic';
 import FloorPlan from './FloorPlan';
+import PalacePlan from './PalacePlan';
+import Inspect from './Inspect';
+import Scraps from './Scraps';
+import Recorder from './Recorder';
 
 /** One document drawn as a police paper. */
-export default function DocPage({ doc, agency }: { doc: CaseDoc; agency: CaseData['agency'] }) {
+export default function DocPage({ doc, agency, c }: { doc: CaseDoc; agency: CaseData['agency']; c?: CaseData }) {
   const { L, t } = useStore();
   return (
     <article className="paper-doc">
@@ -32,7 +36,7 @@ export default function DocPage({ doc, agency }: { doc: CaseDoc; agency: CaseDat
         {doc.classified && <span className="stamp doc-classified">{L('CONFIDENTIAL', 'سرّي للغاية')}</span>}
       </div>
       {doc.blocks.map((b, i) => (
-        <BlockView key={i} b={b} />
+        <BlockView key={i} b={b} c={c} />
       ))}
       <footer className="doc-foot">
         <span>{agency.ref} · {t(doc.title)}</span>
@@ -42,7 +46,7 @@ export default function DocPage({ doc, agency }: { doc: CaseDoc; agency: CaseDat
   );
 }
 
-function BlockView({ b }: { b: Block }) {
+function BlockView({ b, c }: { b: Block; c?: CaseData }) {
   const { L, t } = useStore();
   switch (b.type) {
     case 'heading':
@@ -139,10 +143,11 @@ function BlockView({ b }: { b: Block }) {
       return <div className="stamp-row"><span className={`stamp ${b.tone === 'blue' ? 'blue' : ''}`}>{t(b.text)}</span></div>;
     case 'cctv':
       return (
-        <figure className="cctv">
+        <figure className={`cctv ${b.lost ? 'lost' : ''}`}>
           <div className="cctv-screen">
             <PicView pic={b.pic} fit="cover" />
             <span className="cctv-scan" aria-hidden />
+            {b.lost && <span className="cctv-lost" dir="ltr">NO SIGNAL</span>}
             <span className="cctv-cam" dir="ltr"><i /> {b.cam} · REC</span>
             <span className="cctv-time" dir="ltr">{b.date ? `${b.date} ` : ''}{b.time}</span>
           </div>
@@ -153,7 +158,13 @@ function BlockView({ b }: { b: Block }) {
         </figure>
       );
     case 'plan':
-      return <FloorPlan />;
+      return b.which === 'palace' ? <PalacePlan /> : <FloorPlan />;
+    case 'inspect':
+      return <Inspect pic={b.pic} caption={b.caption} spots={b.spots} />;
+    case 'scraps':
+      return c?.puzzles?.scraps ? <Scraps c={c} /> : null;
+    case 'recorder':
+      return c?.puzzles?.recorder ? <Recorder c={c} /> : null;
     case 'divider':
       return <hr className="doc-hr" />;
   }

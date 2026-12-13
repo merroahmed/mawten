@@ -45,8 +45,14 @@ export type Block =
   | { type: 'handwritten'; text: T }
   | { type: 'stamp'; text: T; tone?: 'red' | 'blue' }
   | { type: 'note'; text: T }
-  | { type: 'cctv'; cam: string; date?: string; time: string; place: T; text: T; pic: Pic }
-  | { type: 'plan' }
+  | { type: 'cctv'; cam: string; date?: string; time: string; place: T; text: T; pic: Pic; lost?: boolean }
+  | { type: 'plan'; which?: 'manor' | 'palace' }
+  /** A picture to search: marks the player taps to reveal what each detail is. x and y are in % of the picture. */
+  | { type: 'inspect'; pic: Pic; caption: T; spots: { x: number; y: number; label: T; text: T }[] }
+  /** The case's torn-paper puzzle (CaseData.puzzles.scraps). */
+  | { type: 'scraps' }
+  /** The case's voice recording (CaseData.puzzles.recorder). */
+  | { type: 'recorder' }
   | { type: 'divider' };
 
 export interface CaseDoc {
@@ -63,7 +69,7 @@ export interface CaseDoc {
   portrait?: Img;
   classified?: boolean;
   /** A document the player has to ask for (a lab report): sealed until the needs are met and it is requested. */
-  sealed?: { needs: { docs?: string[]; cards?: number }; request: T; why: T };
+  sealed?: { needs: { docs?: string[]; cards?: number; puzzles?: string[] }; request: T; why: T };
   blocks: Block[];
 }
 
@@ -102,6 +108,8 @@ export interface InfoCard {
   /** Optional code printed on the card (E-01…) and a photograph. */
   code?: string;
   pic?: Pic;
+  /** The photograph can be turned to look at it from every side. */
+  spin?: boolean;
 }
 
 /** One event of the timeline the player puts in order. */
@@ -111,6 +119,8 @@ export interface TimelineEvent {
   text: T;
   /** Where the player can find the time (shown as a hint). */
   source: T;
+  /** How sure the time is: a recording, a witness's word, or an observation. */
+  kind?: 'record' | 'witness' | 'note';
 }
 
 /** A guided question; the answer is a fact found in the file, not the solution. */
@@ -130,7 +140,11 @@ export type RubricPart =
   | { kind: 'timeline'; pts: number }
   | { kind: 'accused'; pts: number }
   | { kind: 'evidence'; pts: number }
-  | { kind: 'explanation'; pts: number };
+  | { kind: 'explanation'; pts: number }
+  /** A puzzle: full points when solved with few wrong moves. */
+  | { kind: 'puzzle'; id: string; pts: number }
+  /** A question of the final challenge (answers in the solution). */
+  | { kind: 'finale'; id: string; pts: number };
 
 export interface Rubric {
   lines: { label: T; parts: RubricPart[] }[];
@@ -163,6 +177,49 @@ export interface Solution {
   /** Cinematic lines shown when the case is solved, and what the player earns. */
   reveal?: T[];
   badge?: T;
+  /** Final challenge: the right option ids for each question. */
+  finale?: Record<string, string[]>;
+  /** Board connections that really matter (BoardSource ids). */
+  goodLinks?: [string, string][];
+  /** A letter found at the end, and the pictures of the closing scene. */
+  letter?: T[];
+  scenes?: { pic: Pic; caption: T }[];
+}
+
+// ── Puzzles and the final challenge ──────────────────────────
+
+export interface LibraryBook {
+  id: string;
+  label: T;
+  /** What the player sees on examining it. */
+  note: T;
+  color: string;
+  tilt?: boolean;
+}
+
+export interface LibrarySpec {
+  backdrop: Img;
+  /** What lies behind the shelf once it opens. */
+  open: Pic;
+  shelves: { label: T; books: LibraryBook[]; ornament: { id: string; label: T; note: T } }[];
+  /** The right actions, in order: ornament ids ("press") and book ids ("pull"). */
+  steps: string[];
+  /** Said when an action is right but comes too early. */
+  early: Record<string, T>;
+  hints: T[];
+  done: T;
+}
+
+export interface Puzzles {
+  /** Torn pieces, listed in the right order. */
+  scraps?: { pieces: { id: string; text: T }[]; hint: T };
+  recorder?: { seconds: number; audio: string; lines: { at: number; text: T }[]; speaker: T };
+  library?: LibrarySpec;
+}
+
+export interface Finale {
+  intro: T;
+  questions: { id: string; text: T; help?: T; many?: boolean; min?: number; options: { id: string; label: T }[] }[];
 }
 
 export interface CaseData {
@@ -184,11 +241,14 @@ export interface CaseData {
   /** The office whose papers these are. */
   agency: { name: T; unit: T; ref: string };
   /** The desk brief next to the documents. */
-  brief: { pic?: Pic; caption: T; question: T; steps: { text: T; docs?: string[]; links?: number; done?: 'accused' | 'timeline' | 'questions' }[] };
+  brief: { pic?: Pic; caption: T; question: T; steps: { text: T; docs?: string[]; links?: number; done?: 'accused' | 'timeline' | 'questions'; puzzle?: string }[] };
   /** The accusation question, and what the verdict says ({name} = the accused). */
   accuse: { question: T; right: T; wrong: T };
   cardsPage?: { tab: T; eyebrow: T; title: T; intro: T };
-  ambience?: 'storm' | 'museum';
+  ambience?: 'storm' | 'museum' | 'palace';
+  puzzles?: Puzzles;
+  /** A closing challenge instead of an accusation (a case with no culprit). */
+  finale?: Finale;
   timeline?: TimelineEvent[];
   questions?: Question[];
   rubric?: Rubric;
@@ -226,6 +286,8 @@ export interface BoardLink {
   id: string;
   a: string;
   b: string;
+  /** Why the player connected the two. */
+  why?: string;
 }
 
 export interface BoardState {
@@ -241,6 +303,8 @@ export interface CaseResult {
   max?: number;
   evidence?: string[];
   text?: string;
+  /** Final challenge answers. */
+  finale?: Record<string, string[]>;
   stars: number;
   attempt: number;
   at: number;
@@ -261,6 +325,10 @@ export interface CaseProgress {
   answers?: Record<string, { pick: number; tries: number; ok: boolean; hint?: boolean }>;
   /** Sealed documents the player has requested. */
   requested?: string[];
+  /** Puzzles: solved or not, and the wrong moves made. */
+  puzzles?: Record<string, { done: boolean; tries: number; hints?: number }>;
+  /** Recordings played to the end. */
+  heard?: string[];
 }
 
 export interface SaveData {

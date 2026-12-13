@@ -16,7 +16,7 @@ type Mode = 'audio' | 'speech' | 'text';
 const MALE = /\b(male|david|mark|guy|ryan|george|james|daniel|thomas|christopher|eric|roger|brian|andrew|davis|tony|steffan|hamed|shakir|naayf|tarik|fahed|maged|rami|bassel|zarif|omar|hamdan|moaz|jamal|ali|youssef|hedda?)\b/i;
 const FEMALE = /\b(female|zira|hazel|susan|salma|zariyah|hoda|amina|layla|sonia|aria|jenny|samantha|karen|victoria|fiona|moira|tessa|libby|emma|ava|serena|catherine|natasha|clara|hala|mona|rana|nour|fatima|laila|sana|dalia|google)\b/i;
 
-function pickVoice(lang: Lang): SpeechSynthesisVoice | null {
+export function pickVoice(lang: Lang): SpeechSynthesisVoice | null {
   const all = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang));
   if (!all.length) return null;
   const score = (v: SpeechSynthesisVoice) =>

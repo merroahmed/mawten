@@ -19,6 +19,8 @@ export default function Story({ c }: { c: CaseData }) {
   const words = useMemo(() => t(line).split(/\s+/), [line, t]);
 
   const storm = (c.ambience ?? 'storm') === 'storm';
+  // Palace (case 003): silent rain on the windows, a lamp that flickers, distant lightning.
+  const palace = c.ambience === 'palace';
 
   // Museum (case 002): no sound under the narration, only a silent sweep of light now and then.
   useEffect(() => {
@@ -91,7 +93,7 @@ export default function Story({ c }: { c: CaseData }) {
   const total = c.story.lines.length;
 
   return (
-    <div className={`story amb-${storm ? 'storm' : 'museum'} ${started ? 'on' : ''} ${outro ? 'leaving' : ''}`}>
+    <div className={`story amb-${storm ? 'storm' : palace ? 'palace' : 'museum'} ${started ? 'on' : ''} ${outro ? 'leaving' : ''}`}>
       <div className="story-scene">
         <PicView pic={c.story.scene} fit="cover" focus="50% 50%" className="story-img" />
       </div>
@@ -100,6 +102,12 @@ export default function Story({ c }: { c: CaseData }) {
           <div className="rain rain-a" aria-hidden />
           <div className="rain rain-b" aria-hidden />
           <div key={flash} className={`lightning ${flash ? 'go' : ''}`} aria-hidden />
+        </>
+      ) : palace ? (
+        <>
+          <div className="rain rain-a soft" aria-hidden />
+          <div className="flicker" aria-hidden />
+          <div key={flash} className={`lightning far ${flash ? 'go' : ''}`} aria-hidden />
         </>
       ) : (
         <>

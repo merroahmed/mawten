@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { CaseData } from '../engine/types';
 import { go } from '../engine/router';
-import { docOpen, sealNeedsMet, useStore } from '../engine/store';
+import { docOpen, sealNeedsMet, solved, useStore } from '../engine/store';
 import type { Tab } from '../engine/router';
 import type { CaseDoc } from '../engine/types';
 import { sfx } from '../engine/sound';
@@ -13,6 +13,8 @@ import Board from './Board';
 import Suspects from './Suspects';
 import Timeline from './Timeline';
 import Questions from './Questions';
+import Library from './Library';
+import Finale from './Finale';
 
 export default function Investigation({ c, tab }: { c: CaseData; tab: Tab }) {
   const { L, t, progress } = useStore();
@@ -30,7 +32,9 @@ export default function Investigation({ c, tab }: { c: CaseData; tab: Tab }) {
     { id: 'board', icon: 'board', label: L('Board', 'سبورة التحقيق'), badge: p.board.items.length ? String(p.board.items.length) : undefined },
     ...(c.timeline ? [{ id: 'timeline' as Tab, icon: 'clock' as IconName, label: L('Timeline', 'خط الأحداث') }] : []),
     ...(c.questions ? [{ id: 'questions' as Tab, icon: 'search' as IconName, label: L('Questions', 'أسئلة التحقيق'), badge: `${answered}/${c.questions.length}` }] : []),
-    { id: 'suspects', icon: 'suspects', label: L('Suspects', 'المشتبه فيهم') },
+    ...(c.puzzles?.library ? [{ id: 'library' as Tab, icon: 'eye' as IconName, label: L('The library', 'المكتبة'), badge: solved(p, 'library') ? '✓' : undefined }] : []),
+    { id: 'suspects', icon: 'suspects', label: c.finale ? L('The people', 'الأشخاص') : L('Suspects', 'المشتبه فيهم') },
+    ...(c.finale ? [{ id: 'finale' as Tab, icon: 'star' as IconName, label: L('Final challenge', 'التحدي النهائي') }] : []),
   ];
 
   return (
@@ -76,6 +80,8 @@ export default function Investigation({ c, tab }: { c: CaseData; tab: Tab }) {
         {tab === 'suspects' && <Suspects c={c} onOpenDoc={setOpenDoc} />}
         {tab === 'timeline' && c.timeline && <Timeline c={c} />}
         {tab === 'questions' && c.questions && <Questions c={c} onOpenDoc={setOpenDoc} />}
+        {tab === 'library' && c.puzzles?.library && <Library c={c} />}
+        {tab === 'finale' && c.finale && <Finale c={c} />}
       </main>
 
       {openDoc && <DocViewer c={c} id={openDoc} onNavigate={setOpenDoc} onClose={() => setOpenDoc(null)} />}
@@ -165,6 +171,7 @@ function CaseFile({ c, onOpen }: { c: CaseData; onOpen: (id: string) => void }) 
               const ok =
                 (st.docs ? st.docs.every((x) => p.opened.includes(x)) : true) &&
                 (st.links ? p.board.links.length >= st.links : true) &&
+                (st.puzzle ? solved(p, st.puzzle) : true) &&
                 (st.done === 'accused' ? !!p.last : st.done === 'timeline' ? (p.timelineChecks ?? 0) > 0 : st.done === 'questions' ? (c.questions ?? []).every((q) => p.answers?.[q.id]?.ok) : true);
               return <li key={i} className={ok ? 'ok' : ''}>{t(st.text)}</li>;
             })}
@@ -180,9 +187,15 @@ function CaseFile({ c, onOpen }: { c: CaseData; onOpen: (id: string) => void }) 
             <button className="btn gold" onClick={() => go({ name: 'case', caseId: c.id, tab: 'board' }, true)}>
               <Icon name="board" size={18} /> {L('Go to the board', 'إلى السبورة')}
             </button>
-            <button className="btn ghost" onClick={() => go({ name: 'case', caseId: c.id, tab: 'suspects' }, true)}>
-              <Icon name="suspects" size={18} /> {L('Face the suspects', 'واجه المشتبه فيهم')}
-            </button>
+            {c.finale ? (
+              <button className="btn ghost" onClick={() => go({ name: 'case', caseId: c.id, tab: 'library' }, true)}>
+                <Icon name="eye" size={18} /> {L('Go to the library', 'إلى المكتبة')}
+              </button>
+            ) : (
+              <button className="btn ghost" onClick={() => go({ name: 'case', caseId: c.id, tab: 'suspects' }, true)}>
+                <Icon name="suspects" size={18} /> {L('Face the suspects', 'واجه المشتبه فيهم')}
+              </button>
+            )}
           </div>
         </div>
       </section>

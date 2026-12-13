@@ -156,8 +156,11 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 export const docOpen = (doc: { id: string; sealed?: unknown }, p: CaseProgress) => !doc.sealed || !!p.requested?.includes(doc.id);
 
 /** Whether the player has done what a sealed document needs before it can be requested. */
-export function sealNeedsMet(doc: { sealed?: { needs: { docs?: string[]; cards?: number } } }, p: CaseProgress) {
+export function sealNeedsMet(doc: { sealed?: { needs: { docs?: string[]; cards?: number; puzzles?: string[] } } }, p: CaseProgress) {
   const n = doc.sealed?.needs;
   if (!n) return true;
-  return (n.docs ?? []).every((d) => p.opened.includes(d)) && p.cardsRead.length >= (n.cards ?? 0);
+  return (n.docs ?? []).every((d) => p.opened.includes(d)) && p.cardsRead.length >= (n.cards ?? 0) && (n.puzzles ?? []).every((x) => !!p.puzzles?.[x]?.done);
 }
+
+/** Whether a puzzle of the case is solved. */
+export const solved = (p: CaseProgress, id: string) => !!p.puzzles?.[id]?.done;

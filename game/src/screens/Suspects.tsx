@@ -50,10 +50,12 @@ export default function Suspects({ c, onOpenDoc }: { c: CaseData; onOpenDoc: (id
   return (
     <div className="lineup-page">
       <header className="section-head">
-        <p className="eyebrow">{c.report ? t(c.report.title) : L('The accusation', 'الاتهام')}</p>
-        <h2>{t(c.accuse.question)}</h2>
+        <p className="eyebrow">{c.finale ? L('Palm Palace, that evening', 'قصر النخيل، ذلك المساء') : c.report ? t(c.report.title) : L('The accusation', 'الاتهام')}</p>
+        <h2>{c.finale ? L('The five people in the palace', 'الأشخاص الخمسة في القصر') : t(c.accuse.question)}</h2>
         <p className="muted">
-          {c.report
+          {c.finale
+            ? L('No one here is accused yet. Read each file, compare what they said with the records — and decide for yourself what each of them knew.', 'لا أحد هنا متهم بعد. اقرأ كل ملف، وقارن ما قالوه بالسجلات — وقرّر بنفسك ما الذي كان يعرفه كل واحد منهم.')
+            : c.report
             ? L(`Choose the person the evidence points to, cite at least ${c.report.min} pieces of evidence and explain how it was done. The name alone does not earn full marks.`, `اختر الشخص الذي تشير إليه الأدلة، واذكر ${c.report.min} أدلة على الأقل، واشرح كيف نُفّذت الجريمة. الاسم وحده لا يمنحك الدرجة الكاملة.`)
             : L('Review each file, then choose the person the evidence points to. You have one accusation per attempt.', 'راجع كل ملف، ثم اختر الشخص الذي تشير إليه الأدلة. لك اتهام واحد في كل محاولة.')}
         </p>
@@ -80,9 +82,11 @@ export default function Suspects({ c, onOpenDoc }: { c: CaseData; onOpenDoc: (id
                 <button className="btn ghost sm" onClick={() => { sfx.paper(); onOpenDoc(s.docId); }}>
                   <Icon name="file" size={16} /> {L('Open file', 'افتح الملف')}
                 </button>
-                <button className="btn gold sm" onClick={() => openConfirm(s)}>
-                  {L('Accuse', 'اتهِم')}
-                </button>
+                {!c.finale && (
+                  <button className="btn gold sm" onClick={() => openConfirm(s)}>
+                    {L('Accuse', 'اتهِم')}
+                  </button>
+                )}
               </div>
             </div>
           </article>

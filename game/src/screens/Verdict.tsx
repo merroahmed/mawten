@@ -10,8 +10,14 @@ import { CASES } from '../cases';
 import { Icon, LangSwitch, Stars } from '../ui/Controls';
 import { PicView } from '../ui/Pic';
 import Dust from '../ui/Dust';
+import Truth from './Truth';
 
 export default function Verdict({ c }: { c: CaseData }) {
+  // A case with no culprit ends with its final challenge.
+  return c.finale ? <Truth c={c} /> : <AccuseVerdict c={c} />;
+}
+
+function AccuseVerdict({ c }: { c: CaseData }) {
   const { L, t, progress } = useStore();
   const p = progress(c.id);
   const last = p.last;

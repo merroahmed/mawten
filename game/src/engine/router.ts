@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 // Tiny hash router: #/ · #/case/<id>/story · #/case/<id>/file · /cards · /board · /suspects · /verdict
 // Hash routes keep the browser's back button working and need no server rewrites.
 
-export type Tab = 'file' | 'cards' | 'board' | 'suspects' | 'timeline' | 'questions';
+export type Tab = 'file' | 'cards' | 'board' | 'suspects' | 'timeline' | 'questions' | 'library' | 'finale';
 
 export type Route =
   | { name: 'home' }
@@ -18,7 +18,7 @@ export function parse(hash: string): Route {
     const sub = parts[2];
     if (sub === 'story') return { name: 'story', caseId };
     if (sub === 'verdict') return { name: 'verdict', caseId };
-    if (sub === 'cards' || sub === 'board' || sub === 'suspects' || sub === 'timeline' || sub === 'questions') return { name: 'case', caseId, tab: sub };
+    if (sub === 'cards' || sub === 'board' || sub === 'suspects' || sub === 'timeline' || sub === 'questions' || sub === 'library' || sub === 'finale') return { name: 'case', caseId, tab: sub };
     return { name: 'case', caseId, tab: 'file' };
   }
   return { name: 'home' };

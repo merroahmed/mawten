@@ -146,7 +146,7 @@ export default function DocViewer({ c, id, onClose, onNavigate }: { c: CaseData;
         onPointerLeave={() => (drag.current = null)}
       >
         <div className="viewer-paper" key={id} style={{ zoom, ...(paper ? { borderImageSource: `url(${paper})` } : {}) }}>
-          <DocPage doc={doc} agency={c.agency} />
+          <DocPage doc={doc} agency={c.agency} c={c} />
         </div>
       </div>
 

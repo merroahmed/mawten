@@ -15,6 +15,7 @@ import type { CaseEntry } from '../engine/types';
 import { FORMS } from '../assets';
 import { COVER } from './party-murder/assets';
 import { COVER as GEM_COVER } from './royal-gem/assets';
+import { SHOTS as ROOM_SHOTS } from './locked-room/assets';
 
 export const CASES: CaseEntry[] = [
   {
@@ -36,8 +37,17 @@ export const CASES: CaseEntry[] = [
     load: () => import('./royal-gem').then((m) => m.default),
   },
   {
-    id: 'case-003',
+    id: 'locked-room',
     number: '003',
+    title: { en: 'The Secret of the Locked Room', ar: 'سر الغرفة المغلقة' },
+    subtitle: { en: 'A mysterious disappearance · Palm Palace, Alexandria', ar: 'اختفاء غامض · قصر النخيل، الإسكندرية' },
+    cover: ROOM_SHOTS.cover,
+    difficulty: { en: 'Hard', ar: 'عالية' },
+    load: () => import('./locked-room').then((m) => m.default),
+  },
+  {
+    id: 'case-004',
+    number: '004',
     title: { en: 'Classified', ar: 'سرّي' },
     subtitle: { en: 'A new file is on its way', ar: 'ملف جديد في الطريق' },
     cover: FORMS.caseFiles,

@@ -10,10 +10,12 @@ export default function InfoCards({ c }: { c: CaseData }) {
   const { L, t, progress, update } = useStore();
   const p = progress(c.id);
   const [open, setOpen] = useState<InfoCard | null>(null);
+  const [turn, setTurn] = useState(0);
 
   const show = (card: InfoCard) => {
     sfx.paper();
     setOpen(card);
+    setTurn(0);
     update(c.id, (x) => (x.cardsRead.includes(card.id) ? x : { ...x, cardsRead: [...x.cardsRead, card.id] }));
   };
 
@@ -52,8 +54,17 @@ export default function InfoCards({ c }: { c: CaseData }) {
             </span>
           </div>
           {open.pic && (
-            <figure className="ticket-photo">
-              <PicView pic={open.pic} fit="cover" />
+            <figure className={`ticket-photo ${open.spin ? 'spin' : ''}`}>
+              <div className="spin-stage" style={{ transform: `rotateY(${turn * 45}deg) rotate(${turn * 4}deg)` }}>
+                <PicView pic={open.pic} fit="cover" />
+              </div>
+              {open.spin && (
+                <div className="spin-ctl">
+                  <button className="icon-btn sm" onClick={() => { sfx.page(); setTurn((x) => x - 1); }} aria-label={L('Turn left', 'أدِر لليسار')}>⟲</button>
+                  <span className="muted small">{L('Turn it to look closer', 'أدِره لتفحصه')}</span>
+                  <button className="icon-btn sm" onClick={() => { sfx.page(); setTurn((x) => x + 1); }} aria-label={L('Turn right', 'أدِر لليمين')}>⟳</button>
+                </div>
+              )}
             </figure>
           )}
           <div className="ticket-text">

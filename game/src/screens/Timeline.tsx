@@ -140,7 +140,10 @@ export default function Timeline({ c }: { c: CaseData }) {
               <span className="tl-time" dir="ltr">{ok ? ev.time : '— : —'}</span>
               <span className="tl-text">
                 <b>{t(ev.text)}</b>
-                <small>{t(ev.source)}</small>
+                <small>
+                  {ev.kind && <em className={`tl-kind ${ev.kind}`}>{ev.kind === 'record' ? L('Recorded', 'مؤكد بالتسجيل') : ev.kind === 'witness' ? L('Witness', 'شهادة') : L('Observation', 'ملاحظة')}</em>}
+                  {t(ev.source)}
+                </small>
               </span>
               <span className="tl-arrows">
                 <button className="icon-btn sm" onClick={() => { sfx.click(); move(id, i - 1); }} disabled={i === 0} aria-label={L('Move earlier', 'حرّكه للأقدم')}>

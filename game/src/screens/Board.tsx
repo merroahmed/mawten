@@ -397,9 +397,16 @@ export default function Board({ c, onOpenDoc }: { c: CaseData; onOpenDoc: (id: s
                 const pb = l && pinOf(l.b);
                 if (!l || !pa || !pb) return null;
                 return (
-                  <button className="link-cut" style={{ left: (pa.x + pb.x) / 2, top: (pa.y + pb.y) / 2 + 24 }} onClick={() => cut(l.id)} onPointerDown={(e) => e.stopPropagation()}>
-                    ✂ {L('Cut', 'قص الخيط')}
-                  </button>
+                  <div className="link-edit" style={{ left: (pa.x + pb.x) / 2, top: (pa.y + pb.y) / 2 + 24 }} onPointerDown={(e) => e.stopPropagation()}>
+                    <input
+                      value={l.why ?? ''}
+                      maxLength={80}
+                      placeholder={L('Why are they connected?', 'لماذا ربطتهما؟')}
+                      onChange={(e) => setB((x) => ({ ...x, links: x.links.map((k) => (k.id === l.id ? { ...k, why: e.target.value } : k)) }))}
+                      aria-label={L('Reason for this connection', 'سبب هذا الربط')}
+                    />
+                    <button className="link-cut" onClick={() => cut(l.id)}>✂ {L('Cut', 'قص الخيط')}</button>
+                  </div>
                 );
               })()}
           </div>
@@ -519,6 +526,11 @@ function StringLine({ l, a, b, selected, onSelect }: { l: BoardLink; a: { x: num
       <path className="string-hit" d={d} onPointerDown={(e) => e.stopPropagation()} onClick={onSelect} />
       <path className="string shadow" d={d} transform="translate(3 5)" />
       <path className="string" d={d} />
+      {l.why && (
+        <text className="string-why" x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 + Math.min(80, Math.hypot(a.x - b.x, a.y - b.y) * 0.12) / 2 - 6}>
+          {l.why}
+        </text>
+      )}
     </g>
   );
 }
