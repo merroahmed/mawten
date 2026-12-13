@@ -7,7 +7,8 @@
 // --recorder records Dr Yasin's voice message (RECORDER_LINES in the case's story.ts) as one
 // clip, public/narration/<case>/recorder-<lang>.mp3, each line starting at its own second.
 //
-// Needs GEMINI_API_KEY (taken from the environment or from ../server/.env).
+// Needs GEMINI_API_KEY (taken from the environment or from ../server/.env). Extra keys
+// GEMINI_API_KEY_2, GEMINI_API_KEY_3 … are used in turn when one runs out of quota (HTTP 429).
 // Lines that already have a file are skipped unless --force is given.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,15 +25,21 @@ const onlyLine = args.find((a) => a.startsWith('--line='))?.slice(7);
 const VOICE = process.env.NARRATOR_VOICE || 'Charon';
 const MODEL = process.env.TTS_MODEL || 'gemini-2.5-flash-preview-tts';
 
-function apiKey() {
-  if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY;
-  const env = path.join(root, '..', 'server', '.env');
-  if (fs.existsSync(env)) {
-    const m = fs.readFileSync(env, 'utf8').match(/^GEMINI_API_KEY=(.+)$/m);
-    if (m) return m[1].trim();
+function apiKeys() {
+  const envFile = path.join(root, '..', 'server', '.env');
+  const text = fs.existsSync(envFile) ? fs.readFileSync(envFile, 'utf8') : '';
+  const get = (name) => process.env[name] || text.match(new RegExp('^' + name + '=(.+)$', 'm'))?.[1].trim();
+  const keys = [];
+  for (let i = 1; i <= 9; i++) {
+    const k = get(i === 1 ? 'GEMINI_API_KEY' : 'GEMINI_API_KEY_' + i);
+    if (k && !keys.includes(k)) keys.push(k);
   }
-  throw new Error('GEMINI_API_KEY is not set');
+  if (!keys.length) throw new Error('GEMINI_API_KEY is not set');
+  return keys;
 }
+
+// The key in use; moves on to the next one when a key's quota runs out. Keys are never printed.
+let keyNo = 0;
 
 const DIRECTION = {
   en: 'Read this aloud as a calm, deep, mysterious male narrator of a film-noir detective story. Speak slowly and clearly, with quiet suspense:\n\n',
@@ -44,8 +51,9 @@ const MEMO = {
   ar: 'اقرأ النص التالي بالعربية الفصحى كأنك رجل كبير متعب وقلق يسجّل رسالة صوتية سرية على جهاز تسجيل صغير في الليل. صوت منخفض، بطيء، بوقفات، كأنه يخشى أن يسمعه أحد:\n\n',
 };
 
-async function speak(text, lang, key, direction = DIRECTION) {
+async function speak(text, lang, keys, direction = DIRECTION) {
   for (let attempt = 1; attempt <= 4; attempt++) {
+    const key = keys[keyNo];
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
@@ -60,8 +68,14 @@ async function speak(text, lang, key, direction = DIRECTION) {
       if (part) return Buffer.from(part.inlineData.data, 'base64');
       console.warn('  no audio in response, retrying');
     } else {
-      console.warn(`  HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      console.warn(`  HTTP ${res.status} (key ${keyNo + 1} of ${keys.length}): ${(await res.text()).slice(0, 200)}`);
       if (res.status === 400 || res.status === 403) throw new Error('request refused');
+      if (res.status === 429 && keyNo + 1 < keys.length) {
+        keyNo++;
+        console.warn(`  quota reached, switching to key ${keyNo + 1}`);
+        attempt--;
+        continue;
+      }
     }
     await new Promise((r) => setTimeout(r, 4000 * attempt));
   }
@@ -109,7 +123,8 @@ function toMp3(pcm, rate = 24000) {
 }
 
 const { STORY_LINES, RECORDER_LINES } = await import(pathToFileURL(path.join(root, 'src', 'cases', caseId, 'story.ts')).href);
-const key = apiKey();
+const key = apiKeys();
+console.log(`${key.length} API key(s) available`);
 
 if (recorder) {
   // One clip per language: every line is recorded on its own, then laid on a silent track at its second.
