@@ -53,3 +53,12 @@ export const STORY_LINES = [
     'الدكتور ياسين مراد اختفى من غرفة مغلقة من الداخل. أيها المحقق — القضية الآن بين يديك.',
   ),
 ];
+
+/** Dr Yasin's voice recording (document 08). Each line starts at its second in the clip.
+ *  Kept here, with no imports, so scripts/narrate.mjs --recorder can read it. */
+export const RECORDER_LINES = [
+  { at: 0, text: t('If you have reached this recording, you have most likely found that my disappearance is not what you think.', 'إذا وصلت إلى هذا التسجيل، فغالبًا اكتشفت أن اختفائي ليس كما تظن.') },
+  { at: 11, text: t('What happened today was necessary.', 'ما حدث اليوم كان ضروريًا.') },
+  { at: 17, text: t('The mark is in the place we always took for mere decoration.', 'العلامة موجودة في المكان الذي اعتبرناه مجرد زينة.') },
+  { at: 27, text: t('Remember… the third shelf… and the blue book.', 'تذكر… الرف الثالث… والكتاب الأزرق.') },
+];

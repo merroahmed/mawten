@@ -18,14 +18,18 @@ export default function Recorder({ c }: { c: CaseData }) {
   const timer = useRef(0);
   const last = useRef(0);
   const spoken = useRef(-1);
-  const dur = spec.seconds;
+  const [len, setLen] = useState(0);
+  const dur = mode === 'audio' && len > 0 ? len : spec.seconds;
 
   // Is there a recorded clip?
   useEffect(() => {
     setMode('probe');
     const a = new Audio();
     a.preload = 'metadata';
-    a.oncanplaythrough = a.onloadedmetadata = () => setMode('audio');
+    a.oncanplaythrough = a.onloadedmetadata = () => {
+      if (Number.isFinite(a.duration)) setLen(a.duration);
+      setMode('audio');
+    };
     a.onerror = () => setMode('clock');
     a.src = `${spec.audio}-${lang}.mp3`;
     audio.current = a;

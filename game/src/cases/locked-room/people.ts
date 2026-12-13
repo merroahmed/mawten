@@ -1,5 +1,6 @@
 import type { BoardSource, Finale, InfoCard, Puzzles, Question, Suspect, T, TimelineEvent } from '../../engine/types';
 import { BLUE_BOOK, CLOCK, FOUAD, KEY, LIBRARY, MAHMOUD, MANUSCRIPT, MUD, NADER, PASSAGE, RECORDER, REEM, SALMA, SECURITY, SHOTS } from './assets';
+import { RECORDER_LINES } from './story';
 
 const t = (en: string, ar: string): T => ({ en, ar });
 
@@ -242,12 +243,7 @@ export const PUZZLES: Puzzles = {
     seconds: 38,
     audio: 'narration/locked-room/recorder',
     speaker: t('Dr Yasin Murad', 'الدكتور ياسين مراد'),
-    lines: [
-      { at: 0, text: t('If you have reached this recording, you have most likely found that my disappearance is not what you think.', 'إذا وصلت إلى هذا التسجيل، فغالبًا اكتشفت أن اختفائي ليس كما تظن.') },
-      { at: 11, text: t('What happened today was necessary.', 'ما حدث اليوم كان ضروريًا.') },
-      { at: 17, text: t('The mark is in the place we always took for mere decoration.', 'العلامة موجودة في المكان الذي اعتبرناه مجرد زينة.') },
-      { at: 27, text: t('Remember… the third shelf… and the blue book.', 'تذكر… الرف الثالث… والكتاب الأزرق.') },
-    ],
+    lines: RECORDER_LINES,
   },
   library: {
     backdrop: LIBRARY,
