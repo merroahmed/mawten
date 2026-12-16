@@ -21,6 +21,9 @@ export const NAV = [
   { to: '/app/settings', icon: '⚙️', en: 'Settings', ar: 'الإعدادات', key: 'settings' },
 ];
 
+/** The sections in the phone/tablet bottom bar; the rest are under "More". */
+const BOTTOM = ['home', 'games', 'learn', 'plan'];
+
 export default function Shell() {
   const { L, prefs, user, setUser, refreshUser } = useApp();
   const [open, setOpen] = useState(() => localStorage.getItem('mawten.sidebar') !== 'closed' && window.innerWidth > 900);
@@ -36,8 +39,16 @@ export default function Shell() {
   // close the drawer after navigating on small screens
   useEffect(() => {
     if (window.innerWidth <= 900) setOpen(false);
-    document.querySelector('.main')?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   }, [loc.pathname]);
+  // Esc closes the drawer on small screens
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && window.innerWidth <= 900) setOpen(false); };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [open]);
+  const more = !BOTTOM.some((k) => NAV.find((n) => n.key === k && (n.end ? loc.pathname === n.to : loc.pathname.startsWith(n.to))));
 
   const logout = async () => {
     await api('/auth/logout', { body: {} }).catch(() => {});
@@ -92,6 +103,31 @@ export default function Shell() {
       <div className="topbar">
         <LangSwitch />
       </div>
+
+      {/* phones & tablets: a top bar, a bottom tab bar, and the full menu as a drawer */}
+      <header className="mobile-bar glass">
+        <button className="mobile-menu" onClick={() => { sfx.click(); setOpen((o) => !o); }} aria-label={open ? L('Hide menu', 'إخفاء القائمة') : L('Show menu', 'إظهار القائمة')} aria-expanded={open}>
+          <span aria-hidden className={`burger ${open ? 'x' : ''}`}><i /><i /><i /></span>
+        </button>
+        <Logo to="/app" />
+        <LangSwitch />
+      </header>
+      {open && <button className="side-backdrop" onClick={() => setOpen(false)} aria-label={L('Close menu', 'اقفل القائمة')} tabIndex={-1} />}
+      <nav className="bottom-nav glass" aria-label={L('Quick navigation', 'تنقّل سريع')}>
+        {BOTTOM.map((k) => {
+          const n = NAV.find((x) => x.key === k)!;
+          return (
+            <NavLink key={n.to} to={n.to} end={n.end} onClick={() => sfx.click()}>
+              <span aria-hidden>{n.icon}</span>
+              <small>{L(n.en, n.ar)}</small>
+            </NavLink>
+          );
+        })}
+        <button className={more ? 'active' : ''} onClick={() => { sfx.click(); setOpen((o) => !o); }} aria-expanded={open}>
+          <span aria-hidden>☰</span>
+          <small>{L('More', 'المزيد')}</small>
+        </button>
+      </nav>
 
       <main className="main" id="main">
         <Outlet />

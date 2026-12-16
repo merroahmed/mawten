@@ -5,6 +5,7 @@ import { api, ApiError, type Bi } from '../lib/api';
 import { sfx } from '../lib/sound';
 import Tree from '../components/Tree';
 import type { Todo } from './Todos';
+import { ExplainButton } from '../components/SectionGuide';
 
 interface TreeData { id: number; name: string; growth: number; target: number; species: number; startedAt: number; completedAt: number | null }
 export interface PlanData {
@@ -59,6 +60,7 @@ export default function Plan() {
       <header className="page-head">
         <h1>{L('Study plan', 'الخطة الدراسية')}</h1>
         <p className="lead">{L('Everything you are working on. Each item you finish grows your tree.', 'كل اللي بتشتغل عليه. كل حاجة تخلصها بتكبّر شجرتك.')}</p>
+        <ExplainButton section="plan" />
       </header>
 
       <div className="plan-top">
@@ -85,7 +87,7 @@ export default function Plan() {
           <div key={l.level.id} className="plan-block">
             <div className="row-between">
               <b>{t(l.course.title)} · {L('Level', 'المستوى')} {l.level.idx + 1}: {t(l.level.title)}</b>
-              <Link className="btn ghost sm" to={`/app/learn/${l.course.slug}`}>{L('Open map', 'الخريطة')}</Link>
+              <Link className="btn ghost sm" to={`/app/learn/${l.course.slug}`}>{L('Open level', 'افتح المستوى')}</Link>
             </div>
             <ul className="checklist">
               {l.items.map((it) => (
@@ -96,7 +98,7 @@ export default function Plan() {
                     <span className="check-btn" aria-hidden>{it.done ? '✓' : '○'}</span>
                   )}
                   <span>{it.kind === 'task' ? '🎯 ' : '📘 '}{t(it.title)}</span>
-                  {it.kind === 'task' && !it.done && <Link to={`/app/learn/${l.course.slug}`} className="small">{L('Submit on the map', 'سلّمه من الخريطة')}</Link>}
+                  {it.kind === 'task' && !it.done && <Link to={`/app/learn/${l.course.slug}`} className="small">{L('Submit it in the level', 'سلّمه من صفحة المستوى')}</Link>}
                 </li>
               ))}
             </ul>

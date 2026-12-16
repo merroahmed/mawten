@@ -8,6 +8,8 @@
  *        lesson = [titleAr, titleEn]
  *        task = [titleAr, titleEn, promptAr, promptEn]
  */
+import { CURRICULUM, watchUrl } from './curriculum.js';
+
 const L = (titleAr, titleEn, goalAr, goalEn, lessons, task) => ({ titleAr, titleEn, goalAr, goalEn, lessons, task });
 
 const courses = [
@@ -84,7 +86,6 @@ const courses = [
     slug: 'digital-marketing', track: 'marketing', map: 'maps/digital-marketing.jpg',
     titleAr: 'التسويق الإلكتروني', titleEn: 'Digital Marketing',
     descAr: 'سلسلة متكاملة في التسويق الإلكتروني.', descEn: 'A complete digital-marketing series.',
-    source: 'من المصادر المخطط لها: محتوى أحمد هلال — تُضاف الروابط من لوحة الإدارة بعد التأكد منها.',
     pos: [[30, 86], [45, 80], [58, 70], [55, 55], [52, 45]],
     levels: [
       L('ما هو التسويق؟', 'What is Marketing?', 'تفهم أساس التسويق وجمهورك.', 'Understand marketing and your audience.',
@@ -177,7 +178,27 @@ const courses = [
 
 export function seedCourses(db) {
   const n = db.prepare('SELECT COUNT(*) AS n FROM courses').get().n;
-  if (n > 0) return;
+  if (n === 0) insertCourses(db);
+  fillLessonVideos(db);
+}
+
+/** Give each level its YouTube lesson (see curriculum.js) — only where the first lesson is still empty. */
+function fillLessonVideos(db) {
+  const first = db.prepare(
+    "SELECT le.id FROM lessons le JOIN levels lv ON lv.id = le.level_id JOIN courses c ON c.id = lv.course_id WHERE c.slug = ? AND lv.idx = ? AND le.video_url = '' AND le.body_ar = '' AND le.body_en = '' ORDER BY le.idx LIMIT 1",
+  );
+  const set = db.prepare('UPDATE lessons SET video_url = ?, duration_min = ?, source = ? WHERE id = ? AND idx = 0');
+  // The marketing note promised links "added later"; every level now has its video.
+  db.prepare('UPDATE courses SET source_note = ? WHERE source_note = ?').run('', 'من المصادر المخطط لها: محتوى أحمد هلال — تُضاف الروابط من لوحة الإدارة بعد التأكد منها.');
+  for (const [slug, levels] of Object.entries(CURRICULUM)) {
+    levels.forEach((g, idx) => {
+      const row = first.get(slug, idx);
+      if (row) set.run(watchUrl(g.v), g.min, g.ch, row.id);
+    });
+  }
+}
+
+function insertCourses(db) {
   const insC = db.prepare('INSERT INTO courses (slug, track, title_ar, title_en, desc_ar, desc_en, map_image, source_note, sort) VALUES (?,?,?,?,?,?,?,?,?)');
   const insL = db.prepare('INSERT INTO levels (course_id, idx, title_ar, title_en, goal_ar, goal_en, x, y) VALUES (?,?,?,?,?,?,?,?)');
   const insLe = db.prepare('INSERT INTO lessons (level_id, idx, title_ar, title_en) VALUES (?,?,?,?)');

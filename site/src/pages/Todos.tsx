@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { errorText, useApp } from '../lib/app';
 import { api, ApiError } from '../lib/api';
 import { sfx } from '../lib/sound';
+import { ExplainButton } from '../components/SectionGuide';
 
 export interface Todo { id: number; title: string; description: string; dueAt: string | null; inPlan: boolean; done: boolean; doneAt: number | null; createdAt: number }
 
@@ -41,6 +42,7 @@ export default function Todos() {
       <header className="page-head">
         <h1>{L('To-Do', 'المهام')}</h1>
         <p className="lead">{L('Write it down, set a date, tick it off.', 'اكتبها، حدد ميعاد، وعلّم عليها لما تخلص.')}</p>
+        <ExplainButton section="todo" />
       </header>
 
       <form className="card glass todo-form" onSubmit={(e) => { e.preventDefault(); if (draft.title.trim()) run(async () => { await api('/todos', { body: { ...draft, dueAt: draft.dueAt || null } }); setDraft(empty); sfx.pop(); }); }}>

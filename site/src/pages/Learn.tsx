@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { api, type Bi } from '../lib/api';
+import { ExplainButton } from '../components/SectionGuide';
 
 export interface CourseSummary {
   id: number;
@@ -15,7 +16,7 @@ export interface CourseSummary {
   progress: { finished: number; total: number; levelsDone: number; complete: boolean } | null;
 }
 
-/** The six fields. Programming holds two journeys (Python and JavaScript). */
+/** The six fields. Programming holds two courses (Python and JavaScript). */
 const FIELDS = [
   { track: 'design', icon: '🎨', en: 'Graphic Design', ar: 'التصميم الجرافيكي' },
   { track: 'programming', icon: '💻', en: 'Programming', ar: 'البرمجة' },
@@ -36,7 +37,8 @@ export default function Learn() {
     <div className="page">
       <header className="page-head">
         <h1>{L('Learning Hub', 'مركز التعلم')}</h1>
-        <p className="lead">{L('Pick a field. Each one is a journey: levels on a map, lessons, and a challenge to finish every level.', 'اختار مجال. كل مجال رحلة: مستويات على خريطة، ودروس، وتحدي في آخر كل مستوى.')}</p>
+        <p className="lead">{L('Pick a field. Each one is split into levels: a YouTube lesson with a written explanation, then a challenge that opens the next level.', 'اختار مجال. كل مجال متقسّم لمستويات: درس فيديو من يوتيوب معاه شرح مكتوب، وبعده تحدي بيفتح المستوى اللي بعده.')}</p>
+        <ExplainButton section="learn" />
       </header>
       <div className="fields">
         {FIELDS.map((f) => {
@@ -53,12 +55,12 @@ export default function Learn() {
                   const p = c.progress;
                   const pct = p && p.total ? Math.round((p.levelsDone / c.levels) * 100) : 0;
                   return (
-                    <Link key={c.slug} to={`/app/learn/${c.slug}`} className="journey-link">
+                    <Link key={c.slug} to={`/app/learn/${c.slug}`} className="course-link">
                       <span>
                         <b>{t(c.title)}</b>
                         <small>{t(c.desc)}</small>
                       </span>
-                      <span className="journey-meta">
+                      <span className="course-link-meta">
                         {p?.complete ? '🏅' : `${p?.levelsDone ?? 0}/${c.levels}`}
                         <span className="bar mini"><span style={{ width: `${pct}%` }} /></span>
                       </span>

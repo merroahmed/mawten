@@ -6,6 +6,7 @@ import { CHARACTERS } from '../lib/characters';
 import { openCompanion } from '../components/Companion';
 import { NAV } from '../components/Shell';
 import Tree from '../components/Tree';
+import { ExplainButton } from '../components/SectionGuide';
 import type { PlanData } from './Plan';
 
 export default function Home() {
@@ -30,6 +31,7 @@ export default function Home() {
           <div className="row">
             <button className="btn gold" onClick={() => openCompanion({ greet: true })}>{L(`Talk to ${c.name.en}`, `كلّم ${c.name.ar}`)}</button>
             {user?.guest && <Link className="btn ghost" to="/register">{L('Save my progress', 'احفظ تقدّمي')}</Link>}
+            <ExplainButton section="home" />
           </div>
         </div>
         <img className="home-char" src={c.img} alt={t(c.name)} />
@@ -53,7 +55,7 @@ export default function Home() {
             <>
               <p><b>{t(next.course.title)}</b> — {t(next.level.title)}</p>
               <div className="bar"><span style={{ width: `${(next.courseFinished / Math.max(1, next.courseTotal)) * 100}%` }} /></div>
-              <Link className="btn gold sm" to={`/app/learn/${next.course.slug}`}>{L('Open the map', 'افتح الخريطة')}</Link>
+              <Link className="btn gold sm" to={`/app/learn/${next.course.slug}`}>{L('Continue the lesson', 'كمّل الدرس')}</Link>
             </>
           ) : (
             <>

@@ -7,6 +7,7 @@ import { sfx } from '../lib/sound';
 import { asset } from '../lib/asset';
 import LangSwitch from '../components/LangSwitch';
 import Logo from '../components/Logo';
+import SectionGuide, { SECTIONS, SECTION_ORDER, type SectionKey } from '../components/SectionGuide';
 
 // Scrub-friendly copies of the intro video (keyframe every 4 frames, index at the start).
 const VIDEO_URL = () => (window.innerWidth < 900 || (navigator as any).connection?.saveData ? asset('/media/intro-720.mp4') : asset('/media/intro.mp4'));
@@ -46,6 +47,7 @@ export default function Welcome() {
   const { L, prefs } = useApp();
   const charsRef = useRef<HTMLDivElement>(null);
   const homeRef = useRef<HTMLDivElement>(null);
+  const [guide, setGuide] = useState<SectionKey | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -99,21 +101,19 @@ export default function Welcome() {
 
           <div className="w-sections glass">
             <h2>{L('Inside MAWTEN', 'جوه موطن')}</h2>
+            <p className="muted">{L('Tap a section to open a live preview and see what each part does.', 'اضغط على أي قسم تفتح معاينة حية وتشوف كل جزء فيه بيعمل إيه.')}</p>
             <div className="w-sec-grid">
-              {[
-                ['📚', L('Learning', 'التعلم'), L('6 fields, each a journey on its own map', '6 مجالات، كل مجال رحلة على خريطة')],
-                ['🎮', L('Games', 'الألعاب'), L('Detective cases and challenges', 'قضايا تحقيق وتحديات')],
-                ['🌳', L('Study plan', 'الخطة الدراسية'), L('A tree that grows with every task', 'شجرة بتكبر مع كل مهمة')],
-                ['✅', L('To-Do', 'المهام'), L('Organise your day', 'نظّم يومك')],
-                ['💬', L('Community', 'المجتمع'), L('A safe, moderated community', 'مجتمع آمن ومراقَب')],
-                ['🏆', L('Achievements', 'الإنجازات'), L('XP, stars, badges and certificates', 'نقاط ونجوم وشارات وشهادات')],
-              ].map(([icon, title, text]) => (
-                <div className="w-sec" key={title}>
-                  <span>{icon}</span>
-                  <b>{title}</b>
-                  <small>{text}</small>
-                </div>
-              ))}
+              {SECTION_ORDER.map((k, i) => {
+                const sec = SECTIONS[k];
+                return (
+                  <button className="w-sec" key={k} style={{ ['--i' as string]: i }} onClick={() => { sfx.open(); setGuide(k); }}>
+                    <span aria-hidden>{sec.icon}</span>
+                    <b>{L(...sec.title)}</b>
+                    <small>{L(...sec.tagline)}</small>
+                    <em aria-hidden>{L('Explore ›', '‹ استكشف')}</em>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -121,6 +121,7 @@ export default function Welcome() {
 
       <CharacterScenes refEl={charsRef} />
       <ChooseCompanion />
+      {guide && <SectionGuide section={guide} onClose={() => setGuide(null)} onStart={() => document.getElementById('choose')?.scrollIntoView({ behavior: prefs.motion ? 'smooth' : 'auto' })} />}
     </div>
   );
 }
@@ -278,7 +279,7 @@ function ChooseCompanion() {
     nav(user?.tourDone || prefs.tourDone ? '/app' : '/app?tour=1');
   };
   return (
-    <section className="w-choose" style={{ backgroundImage: `url(${asset('/backgrounds/choose.png')})` }}>
+    <section className="w-choose" id="choose" style={{ backgroundImage: `url(${asset('/backgrounds/choose.png')})` }}>
       <div className="w-choose-shade" />
       <div className="w-choose-inner">
         <h2>{L('Each of us helps you in a different way…', 'كل واحد فينا عنده طريقة مختلفة يساعدك بيها...')}</h2>

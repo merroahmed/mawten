@@ -3,6 +3,7 @@ import { useApp } from '../lib/app';
 import { api, type Bi, type User } from '../lib/api';
 import { sfx } from '../lib/sound';
 import { asset } from '../lib/asset';
+import { ExplainButton } from '../components/SectionGuide';
 
 /** The picture on each game icon, by game id. */
 const GAME_ART: Record<string, string> = { default: asset('media/games/detective.webp') };
@@ -64,6 +65,7 @@ export default function Games() {
       <header className="page-head">
         <h1>{L('Games', 'الألعاب')}</h1>
         <p className="lead">{L('Games that train how you think. More are on the way.', 'ألعاب بتدرّب طريقة تفكيرك. وفيه ألعاب تانية جاية.')}</p>
+        <ExplainButton section="games" />
       </header>
       {/* Only the game icons: tap one to play. */}
       <div className="game-icons">

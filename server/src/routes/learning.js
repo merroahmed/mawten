@@ -3,6 +3,7 @@ import { db, now, tx } from '../db.js';
 import { ensureUser } from '../auth.js';
 import { XP, addXp, award, courseProgress, courseStructure, growTree, lessonReady, settleLevel, userDone } from '../gamify.js';
 import { logEvent } from '../events.js';
+import { levelGuide, youtubeId } from '../seed/curriculum.js';
 
 const r = Router();
 
@@ -45,6 +46,11 @@ r.get('/courses/:slug', (req, res) => {
       goal: { ar: lv.goal_ar, en: lv.goal_en },
       lessons: lv.lessons.map((l) => ({
         id: l.id,
+        // The written guide belongs to the curriculum video; an admin who swaps the video gets their own text instead.
+        guide: (() => {
+          const g = levelGuide(c.slug, lv.idx);
+          return g && youtubeId(l.video_url) === g.v ? { ar: g.ar, en: g.en, channel: g.ch } : null;
+        })(),
         title: { ar: l.title_ar, en: l.title_en },
         goal: { ar: l.goal_ar, en: l.goal_en },
         body: { ar: l.body_ar, en: l.body_en },

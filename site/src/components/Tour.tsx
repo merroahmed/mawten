@@ -8,7 +8,7 @@ import { openCompanion } from './Companion';
 const STEPS = [
   { key: 'home', to: '/app', en: 'This is your home base: your progress, your plan for today and quick shortcuts.', ar: 'دي قاعدتك الرئيسية: تقدّمك، خطة النهارده، واختصارات سريعة.' },
   { key: 'games', to: '/app/games', en: 'Games teach you real thinking skills. Start with Case 001, a full detective investigation.', ar: 'الألعاب بتعلمك مهارات تفكير حقيقية. ابدأ بالقضية 001، تحقيق بوليسي كامل.' },
-  { key: 'learn', to: '/app/learn', en: 'Six fields. Each one is a journey on its own map — finish a level to unlock the next.', ar: 'ست مجالات. كل مجال رحلة على خريطة خاصة بيه — خلّص مستوى عشان يفتح اللي بعده.' },
+  { key: 'learn', to: '/app/learn', en: 'Six fields, each split into levels: watch the lesson, read its explanation, do the challenge — and the next level opens.', ar: 'ست مجالات، كل مجال متقسّم لمستويات: اتفرّج على الدرس، اقرا شرحه، نفّذ التحدي — والمستوى اللي بعده يفتح.' },
   { key: 'community', to: '/app/community', en: 'Meet other learners on our moderated Discord, ask for help and share your work.', ar: 'قابل متعلمين تانيين على ديسكورد مراقَب، اسأل واطلب مساعدة وشارك شغلك.' },
   { key: 'plan', to: '/app/plan', en: 'Your study plan. Every item you finish grows your tree — finished trees become a garden.', ar: 'خطتك الدراسية. كل حاجة تخلصها بتكبّر شجرتك — والشجر اللي يكمل بيعمل جنينة.' },
   { key: 'todo', to: '/app/todo', en: 'Your to-do list. Add tasks with due dates and link them to your plan.', ar: 'قائمة مهامك. ضيف مهام بمواعيد واربطها بخطتك.' },

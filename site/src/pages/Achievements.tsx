@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { api, type Bi, type User } from '../lib/api';
+import { ExplainButton } from '../components/SectionGuide';
 
 interface Data {
   user: User;
@@ -39,6 +40,7 @@ export default function Achievements() {
       <header className="page-head">
         <h1>{L('Achievements', 'الإنجازات')}</h1>
         {u.guest && <p className="note">{L('You are a guest: create an account to keep these achievements.', 'إنت ضيف: اعمل حساب عشان تحتفظ بالإنجازات دي.')} <Link to="/register">{L('Create account', 'إنشاء حساب')}</Link></p>}
+        <ExplainButton section="achievements" />
       </header>
 
       <section className="card glass ach-top">

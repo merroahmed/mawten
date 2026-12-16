@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { errorText, useApp } from '../lib/app';
 import { api, ApiError } from '../lib/api';
+import { ExplainButton } from '../components/SectionGuide';
 
 interface Cfg { discord: { serverId: string | null; serverName: string | null; inviteUrl: string | null; widgetbot: boolean; widgetbotChannel: string | null } }
 
-const RULES: [string, string][] = [
+export const RULES: [string, string][] = [
   ['Be kind. No bullying, insults or hate.', 'خليك محترم. ممنوع التنمر والشتيمة والكراهية.'],
   ['Never share personal info: address, phone, school, passwords, photos of yourself.', 'متشاركش أي بيانات شخصية: العنوان، الموبايل، المدرسة، كلمات السر، أو صورك.'],
   ['Keep it safe for teens: no adult, violent or scary content.', 'خلي المحتوى مناسب للمراهقين: مفيش محتوى للكبار أو عنيف أو مخيف.'],
@@ -60,6 +61,7 @@ export default function Community() {
       <header className="page-head">
         <h1>{L('Community', 'المجتمع')}</h1>
         <p className="lead">{L('Learn together, ask for help and share your projects on the MAWTEN Discord.', 'اتعلموا سوا، اطلب مساعدة، وشارك مشاريعك على ديسكورد موطن.')}</p>
+        <ExplainButton section="community" />
       </header>
 
       <div className="two-col wide-first">
