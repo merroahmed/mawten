@@ -1,0 +1,5 @@
+# Deploy with: npx wrangler deploy   (from this folder)
+# Then add the key once: npx wrangler secret put GEMINI_API_KEY
+name = "mawten-ai"
+main = "src/index.js"
+compatibility_date = "2026-11-01"

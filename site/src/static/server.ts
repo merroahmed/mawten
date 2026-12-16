@@ -142,7 +142,7 @@ export async function localize(data: unknown): Promise<unknown> {
 }
 
 /** Answer one API call, as the server would: path is what follows /api, e.g. "/me" or "/courses/python?x=1". */
-export async function handle(method: string, path: string, opts: { body?: unknown; raw?: Uint8Array; contentType?: string } = {}): Promise<Reply> {
+export async function handle(method: string, path: string, opts: { body?: unknown; raw?: Uint8Array; contentType?: string; onWrite?: (chunk: string) => void } = {}): Promise<Reply> {
   const run = await start();
   const url = new URL(path, 'http://mawten.local');
   const headers: Record<string, string> = { cookie: cookieHeader(), 'x-mw': '1' };
@@ -193,11 +193,12 @@ export async function handle(method: string, path: string, opts: { body?: unknow
         out.location = String(typeof a === 'number' ? b : a);
         finish('');
       },
-      // Streaming (the companion chat): collect the events and hand them over at the end.
+      // Streaming (the companion chat): pass each event on as it comes, or collect them for the end.
       flushHeaders() {},
       on() {},
       write(chunk: string) {
-        text += chunk;
+        if (opts.onWrite) opts.onWrite(chunk);
+        else text += chunk;
         return true;
       },
       end(chunk?: string) {

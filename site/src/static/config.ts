@@ -12,6 +12,9 @@ export const SITE_URL = PUBLIC_URL;
 export const ADMIN_EMAIL = '';
 export const SMTP = { host: '', port: 587, user: '', pass: '', from: '' };
 export const AI = { provider: 'none', geminiKey: '', geminiModel: '', claudeModel: '', effort: 'low' };
+// The Cloudflare Worker that talks to Gemini for this version (see ai-worker/). The key stays in the Worker.
+// Set VITE_AI_URL to another address (or to an empty value, for no AI) when building.
+export const AI_URL: string = import.meta.env.VITE_AI_URL ?? 'https://mawten-ai.coco-3adel.workers.dev';
 export const GOOGLE = { clientId: '', clientSecret: '' };
 export const DISCORD = {
   serverId: '1580694756604772526',

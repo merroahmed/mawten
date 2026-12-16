@@ -77,7 +77,8 @@ function readEvents(buf: string, onEvent: (event: string, data: any) => void) {
 export async function streamSSE(path: string, body: unknown, onEvent: (event: string, data: any) => void, signal?: AbortSignal) {
   if (STATIC) {
     const { handle } = await import('@mawten/static-server');
-    const r = await handle('POST', path, { body, contentType: 'application/json' });
+    let buf = '';
+    const r = await handle('POST', path, { body, contentType: 'application/json', onWrite: (c: string) => { buf = readEvents(buf + c, onEvent); } });
     if (r.status >= 400) {
       let code = 'network';
       try {
@@ -87,7 +88,7 @@ export async function streamSSE(path: string, body: unknown, onEvent: (event: st
       }
       throw new ApiError(r.status, code);
     }
-    readEvents(String(r.body), onEvent);
+    readEvents(buf + String(r.body), onEvent);
     return;
   }
   const res = await fetch(`/api${path}`, {
